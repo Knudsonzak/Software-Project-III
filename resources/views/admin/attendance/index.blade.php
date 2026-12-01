@@ -25,19 +25,19 @@
         <div class="attendance-section-heading">
             <div>
                 <h2 id="attendance-filters-title">Filter attendance</h2>
-                <p>Select a date range and optionally narrow results to one employee.</p>
+                <p>Select a date range and optionally narrow results by department or employee.</p>
             </div>
         </div>
         <form class="row g-3 align-items-end" method="GET" action="{{ route('admin.attendance.index') }}">
-            <div class="col-sm-6 col-xl-3">
+            <div class="col-sm-6 col-xl-2">
                 <label class="form-label" for="start_date">Start date</label>
                 <input class="form-control" id="start_date" name="start_date" type="date" value="{{ $startDate }}" required>
             </div>
-            <div class="col-sm-6 col-xl-3">
+            <div class="col-sm-6 col-xl-2">
                 <label class="form-label" for="end_date">End date</label>
                 <input class="form-control" id="end_date" name="end_date" type="date" value="{{ $endDate }}" required>
             </div>
-            <div class="col-sm-8 col-xl-4">
+            <div class="col-sm-6 col-xl-3">
                 <label class="form-label" for="employee_id">Employee</label>
                 <select class="form-select" id="employee_id" name="employee_id">
                     <option value="">All employees</option>
@@ -48,7 +48,18 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-sm-4 col-xl-2 d-flex gap-2">
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="department_id">Department</label>
+                <select class="form-select" id="department_id" name="department_id">
+                    <option value="">All departments</option>
+                    @foreach ($departments as $department)
+                        <option value="{{ $department->department_id }}" @selected((string) $selectedDepartment === (string) $department->department_id)>
+                            {{ $department->department_name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2 d-flex gap-2">
                 <button class="button button-primary attendance-filter-button" type="submit">Apply filters</button>
                 <a class="button button-outline" href="{{ route('admin.attendance.index') }}">Reset</a>
             </div>
@@ -91,6 +102,12 @@
                 <thead>
                     <tr>
                         <th scope="col">Employee</th>
+                        <th scope="col" aria-sort="{{ $departmentSort ?? 'none' }}">
+                            <a class="attendance-sort-link" href="{{ request()->fullUrlWithQuery(['department_sort' => $departmentSort === 'asc' ? 'desc' : 'asc']) }}">
+                                Department
+                                <span aria-hidden="true">{{ $departmentSort === 'asc' ? '↑' : ($departmentSort === 'desc' ? '↓' : '↕') }}</span>
+                            </a>
+                        </th>
                         <th scope="col">Date</th>
                         <th scope="col">Clock in</th>
                         <th scope="col">Clock out</th>
@@ -106,6 +123,7 @@
                                 <span class="attendance-employee-name">{{ $log->employee_name }}</span>
                                 <span class="attendance-employee-email">{{ $log->employee_email }}</span>
                             </td>
+                            <td>{{ $log->department_name }}</td>
                             <td>{{ \Carbon\Carbon::parse($log->clock_in)->format('M j, Y') }}</td>
                             <td>{{ \Carbon\Carbon::parse($log->clock_in)->format('g:i A') }}</td>
                             <td>{{ $log->clock_out ? \Carbon\Carbon::parse($log->clock_out)->format('g:i A') : '—' }}</td>
@@ -121,7 +139,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="attendance-empty-state">
+                            <td colspan="8" class="attendance-empty-state">
                                 No attendance records match these filters.
                             </td>
                         </tr>

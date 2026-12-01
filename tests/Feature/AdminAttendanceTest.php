@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Employee;
+use Database\Seeders\AttendanceDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -25,15 +26,16 @@ class AdminAttendanceTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('admin.attendance.index', [
-                'start_date' => '2026-11-24',
+                'start_date' => '2026-11-23',
                 'end_date' => '2026-11-24',
                 'employee_id' => $alice->emp_id,
             ]))
             ->assertOk()
             ->assertSee('Attendance Management')
             ->assertSee('Alice Employee')
-            ->assertDontSee('Bob Employee')
-            ->assertSee('3.75')
+            ->assertDontSee('bob@example.com')
+            ->assertSee('Nov 23, 2026')
+            ->assertSee('11.25')
             ->assertSee('In progress');
 
         Carbon::setTestNow();
@@ -54,6 +56,61 @@ class AdminAttendanceTest extends TestCase
             ->assertSee('value="2026-11-24"', false)
             ->assertSee('Alice Employee')
             ->assertSee('Bob Employee');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_admin_can_filter_and_sort_attendance_by_department(): void
+    {
+        Carbon::setTestNow('2026-11-24 12:00:00');
+        $admin = $this->employee('admin@example.com', 'admin');
+        $engineeringId = $this->department('Engineering');
+        $accountingId = $this->department('Accounting');
+        $engineeringEmployee = $this->employee('engineering@example.com', 'employee', 'Engineering Employee', $engineeringId);
+        $accountingEmployee = $this->employee('accounting@example.com', 'employee', 'Accounting Employee', $accountingId);
+
+        $this->insertLog($engineeringEmployee, '2026-11-24 08:00:00', '2026-11-24 16:00:00', 30, 7.5);
+        $this->insertLog($accountingEmployee, '2026-11-24 09:00:00', '2026-11-24 17:00:00', 30, 7.5);
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', ['department_id' => $engineeringId]))
+            ->assertOk()
+            ->assertSee('Engineering')
+            ->assertSee('engineering@example.com')
+            ->assertDontSee('accounting@example.com')
+            ->assertSee('value="' . $engineeringId . '" selected', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', ['department_sort' => 'asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['accounting@example.com', 'engineering@example.com']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', ['department_sort' => 'desc']))
+            ->assertOk()
+            ->assertSeeInOrder(['engineering@example.com', 'accounting@example.com']);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_demo_seed_data_appears_on_attendance_page_and_can_be_reseeded(): void
+    {
+        Carbon::setTestNow('2026-11-24 12:00:00');
+        $admin = $this->employee('admin@example.com', 'admin');
+
+        $this->seed(AttendanceDemoSeeder::class);
+        $firstSeededLogCount = DB::table('time_logs')->count();
+        $this->seed(AttendanceDemoSeeder::class);
+
+        $this->assertSame($firstSeededLogCount, DB::table('time_logs')->count());
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index'))
+            ->assertOk()
+            ->assertSee('Avery Morgan (Demo)')
+            ->assertSee('Cameron Lee (Demo)')
+            ->assertSee('Riley Patel (Demo)')
+            ->assertSee('In progress');
 
         Carbon::setTestNow();
     }
@@ -88,7 +145,7 @@ class AdminAttendanceTest extends TestCase
         Carbon::setTestNow();
     }
 
-    private function employee(string $email, string $role = 'employee', ?string $name = null): Employee
+    private function employee(string $email, string $role = 'employee', ?string $name = null, ?int $departmentId = null): Employee
     {
         return Employee::create([
             'name' => $name ?? ucfirst($role) . ' User',
@@ -96,7 +153,17 @@ class AdminAttendanceTest extends TestCase
             'password' => 'password123',
             'salary' => 50000,
             'role' => $role,
+            'department_id' => $departmentId,
         ]);
+    }
+
+    private function department(string $name): int
+    {
+        return DB::table('departments')->insertGetId([
+            'department_name' => $name,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'department_id');
     }
 
     private function insertLog(Employee $employee, string $clockIn, ?string $clockOut, int $breakMinutes, ?float $hours): void

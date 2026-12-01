@@ -24,18 +24,25 @@ class TimeLogController extends Controller
                 'integer',
                 Rule::exists('employees', 'emp_id')->where('role', 'employee'),
             ],
+            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'department_id')],
+            'department_sort' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
 
         $startDate = $filters['start_date'] ?? today()->toDateString();
         $endDate = $filters['end_date'] ?? today()->toDateString();
+        $departmentSort = $filters['department_sort'] ?? null;
 
         $employees = DB::table('employees')
             ->where('role', 'employee')
             ->orderBy('name')
             ->get(['emp_id', 'name']);
+        $departments = DB::table('departments')
+            ->orderBy('department_name')
+            ->get(['department_id', 'department_name']);
 
         $logsQuery = DB::table('time_logs')
             ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
+            ->leftJoin('departments', 'departments.department_id', '=', 'employees.department_id')
             ->where('employees.role', 'employee')
             ->whereDate('time_logs.clock_in', '>=', $startDate)
             ->whereDate('time_logs.clock_in', '<=', $endDate)
@@ -43,10 +50,15 @@ class TimeLogController extends Controller
                 'time_logs.*',
                 'employees.name as employee_name',
                 'employees.email as employee_email',
+                DB::raw("COALESCE(NULLIF(departments.department_name, ''), 'Unassigned') as department_name"),
             ]);
 
         if (! empty($filters['employee_id'])) {
             $logsQuery->where('time_logs.emp_id', $filters['employee_id']);
+        }
+
+        if (! empty($filters['department_id'])) {
+            $logsQuery->where('employees.department_id', $filters['department_id']);
         }
 
         $matchingLogs = clone $logsQuery;
@@ -66,10 +78,16 @@ class TimeLogController extends Controller
             $totalHours += max(0, $elapsedSeconds - ((int) $log->break_minutes * 60)) / 3600;
         }
 
-        $attendanceLogs = $matchingLogs
-            ->orderByDesc('time_logs.clock_in')
-            ->paginate(25)
-            ->withQueryString();
+        if ($departmentSort !== null) {
+            $matchingLogs
+                ->orderByRaw("COALESCE(NULLIF(departments.department_name, ''), 'Unassigned') {$departmentSort}")
+                ->orderBy('employees.name')
+                ->orderByDesc('time_logs.clock_in');
+        } else {
+            $matchingLogs->orderByDesc('time_logs.clock_in');
+        }
+
+        $attendanceLogs = $matchingLogs->paginate(25)->withQueryString();
 
         $attendanceLogs->getCollection()->transform(function ($log): object {
             if ($log->hours !== null) {
@@ -89,7 +107,10 @@ class TimeLogController extends Controller
         return view('admin.attendance.index', [
             'attendanceLogs' => $attendanceLogs,
             'employees' => $employees,
+            'departments' => $departments,
             'selectedEmployee' => $filters['employee_id'] ?? '',
+            'selectedDepartment' => $filters['department_id'] ?? '',
+            'departmentSort' => $departmentSort,
             'startDate' => $startDate,
             'endDate' => $endDate,
             'totalHours' => $totalHours,
