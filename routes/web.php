@@ -40,8 +40,6 @@ Route::middleware('auth')->group(function () {
         ->parameters(['employees' => 'employee']);
     Route::get('/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
     Route::post('/leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
-    Route::get('/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
-    Route::post('/leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
 
     Route::get('/payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
     Route::get('/payrolls/{payroll}/payslip', [PayrollController::class, 'payslip'])->name('payrolls.payslip');
