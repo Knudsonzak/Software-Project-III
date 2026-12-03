@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TimeLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,35 @@ use Illuminate\View\View;
 
 class EmployeePortalController extends Controller
 {
+    public function timesheet(Request $request): View
+    {
+        abort_unless($request->user()->role === 'employee', 403);
+
+        $filters = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = isset($filters['month'])
+            ? Carbon::createFromFormat('!Y-m', $filters['month'])
+            : now()->startOfMonth();
+        $calendarStart = $month->copy()->startOfWeek(Carbon::MONDAY);
+        $calendarEnd = $month->copy()->endOfMonth()->startOfWeek(Carbon::MONDAY)->addWeek();
+        $employeeId = $request->user()->emp_id;
+
+        $logs = TimeLog::query()
+            ->where('emp_id', $employeeId)
+            ->where('clock_in', '>=', $month)
+            ->where('clock_in', '<', $month->copy()->addMonth())
+            ->orderByDesc('clock_in')
+            ->get();
+
+        return view('employee-timesheet', [
+            'month' => $month,
+            'calendarStart' => $calendarStart,
+            'calendarEnd' => $calendarEnd,
+            'logs' => $logs,
+            'dailyHours' => TimeLog::dailyHoursFor($employeeId, $calendarStart, $calendarEnd),
+            'weeklyHours' => TimeLog::weeklyHoursFor($employeeId, $calendarStart, $calendarEnd),
+        ]);
+    }
+
     public function index(Request $request): View
     {
         abort_unless($request->user()->role === 'employee', 403);

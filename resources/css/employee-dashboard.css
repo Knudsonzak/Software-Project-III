@@ -63,6 +63,19 @@
 .employee-pay-row strong, .employee-pay-row div span { display: block; }
 .employee-pay-row strong { font-size: 13px; }
 .employee-pay-row div span { margin-top: 4px; color: #929ba8; font-size: 11px; }
+.timesheet-heading { align-items: center; flex-wrap: wrap; }
+.timesheet-navigation { display: flex; gap: 14px; }
+.timesheet-navigation a { color: #2672ed; font-size: 12px; font-weight: 600; text-decoration: none; }
+.timesheet-navigation a:hover { text-decoration: underline; }
+.timesheet-calendar-table { width: 100%; min-width: 700px; border-collapse: collapse; table-layout: fixed; text-align: left; }
+.timesheet-calendar-table th { padding: 10px 8px; background: #f8f9fb; color: #697483; font-size: 11px; }
+.timesheet-calendar-table td { height: 66px; padding: 8px; border: 1px solid #eff1f4; vertical-align: top; font-size: 12px; }
+.timesheet-calendar-table time, .timesheet-calendar-table td span { display: block; }
+.timesheet-calendar-table td span { margin-top: 8px; color: #2672ed; font-weight: 600; }
+.timesheet-calendar-table .timesheet-other-month { background: #f8f9fb; color: #929ba8; }
+.timesheet-calendar-table .timesheet-week-total { background: #f1f6ff; color: #245db0; font-weight: 700; }
+.timesheet-entries { margin-top: 16px; }
+.timesheet-entries-table { min-width: 600px; }
 @media (max-width: 900px) { .employee-grid { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
     .employee-portal { padding: 0; }

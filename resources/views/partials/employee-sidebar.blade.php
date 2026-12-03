@@ -1,0 +1,18 @@
+<aside class="employee-sidebar">
+    <a class="employee-brand" href="{{ route('dashboard') }}"><span class="employee-brand-mark" aria-hidden="true">✦</span> SmartHR</a>
+    <div class="employee-identity">
+        <span class="employee-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+        <span><small>Employee workspace</small><strong>{{ auth()->user()->name }}</strong></span>
+    </div>
+    <nav class="employee-nav" aria-label="Employee navigation">
+        <a class="employee-nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif><span aria-hidden="true">▦</span> Dashboard</a>
+        <a class="employee-nav-item {{ request()->routeIs('timesheet') ? 'is-active' : '' }}" href="{{ route('timesheet') }}" @if (request()->routeIs('timesheet')) aria-current="page" @endif><span aria-hidden="true">◷</span> Timesheets</a>
+        <a class="employee-nav-item {{ request()->is('leaves*') ? 'is-active' : '' }}" href="{{ route('leaves.index') }}" @if (request()->is('leaves*')) aria-current="page" @endif><span aria-hidden="true">◫</span> Leave requests</a>
+        <span class="employee-nav-item is-disabled"><span aria-hidden="true">▤</span> Payroll</span>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button class="employee-nav-item employee-logout" type="submit"><span aria-hidden="true">↪</span> Log out</button>
+        </form>
+    </nav>
+    <div class="employee-sidebar-footer">Your workspace, at a glance.</div>
+</aside>

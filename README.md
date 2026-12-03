@@ -91,7 +91,8 @@ The application will be available at `http://localhost:8000`
 
 ### Access Employee Features
 - After login, employees can view their dashboard at `/dashboard`
-- The employee dashboard shows only the signed-in employee's time logs, leave requests, and payroll records. The clock-in/out button is not yet available; recorded breaks are deducted from displayed hours, and overnight sessions are attributed to their clock-in date.
+- The employee dashboard shows only the signed-in employee's time logs, leave requests, and payroll records. Employees can clock in and out from the dashboard.
+- Timesheets show personal entries and daily and Monday-to-Sunday weekly totals. Completed shifts are attributed to their clock-in date, including overnight shifts; recorded breaks are deducted and each shift is rounded to two decimal hours. In-progress shifts are excluded from totals.
 - Payslip dates reflect when payroll records were created; the current payroll schema does not record a payroll period.
 - Manage their profile information
 - Submit leave requests
