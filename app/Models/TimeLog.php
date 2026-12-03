@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Carbon\Carbon;
@@ -36,14 +37,56 @@ class TimeLog extends Model
         return $this->belongsTo(Employee::class, 'emp_id', 'emp_id');
     }
 
+    public function scopeOverlapping(Builder $query, CarbonInterface $start, CarbonInterface $end): Builder
+    {
+        return $query->where('time_logs.clock_in', '<', $end)
+            ->where(fn (Builder $query) => $query->where('time_logs.clock_in', '>=', $start)
+                ->orWhere('time_logs.clock_out', '>', $start)
+                ->orWhereNull('time_logs.clock_out'));
+    }
+
+    public function dailyEntries(CarbonInterface $start, CarbonInterface $end, ?CarbonInterface $asOf = null): array
+    {
+        $clockIn = $this->clock_in;
+        $clockOut = $this->clock_out ?? $asOf;
+
+        if ($clockOut === null || $clockOut->lte($clockIn) || $clockOut->lte($clockIn->copy()->startOfDay()->addDay())) {
+            return $clockIn->gte($start) && $clockIn->lt($end) ? [$this] : [];
+        }
+
+        $elapsed = $clockOut->getTimestamp() - $clockIn->getTimestamp();
+        $breakMinutes = (int) $this->break_minutes;
+        $hours = round($this->workedHours($clockOut), 2);
+        $entries = [];
+        $segmentStart = $clockIn->max($start);
+        $rangeEnd = $clockOut->min($end);
+
+        while ($segmentStart->lt($rangeEnd)) {
+            $segmentEnd = $segmentStart->copy()->startOfDay()->addDay()->min($rangeEnd);
+            $startShare = ($segmentStart->getTimestamp() - $clockIn->getTimestamp()) / $elapsed;
+            $endShare = ($segmentEnd->getTimestamp() - $clockIn->getTimestamp()) / $elapsed;
+
+            // Round cumulative amounts so the daily portions add back up to the shift totals.
+            $entry = clone $this;
+            $entry->clock_in = $segmentStart;
+            $entry->clock_out = $this->clock_out === null && $segmentEnd->eq($clockOut) ? null : $segmentEnd;
+            $entry->break_minutes = round($breakMinutes * $endShare) - round($breakMinutes * $startShare);
+            $entry->hours = round(round($hours * $endShare, 2) - round($hours * $startShare, 2), 2);
+            $entries[] = $entry;
+            $segmentStart = $segmentEnd;
+        }
+
+        return $entries;
+    }
+
     public static function dailyHoursFor(int $employeeId, CarbonInterface $start, CarbonInterface $end): Collection
     {
         return static::query()
             ->where('emp_id', $employeeId)
             ->whereNotNull('clock_out')
-            ->where('clock_in', '>=', $start)
-            ->where('clock_in', '<', $end)
+            ->overlapping($start, $end)
             ->get()
+            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($start, $end))
             ->groupBy(fn (TimeLog $log) => $log->clock_in->toDateString())
             ->map(fn (Collection $logs) => $logs->sum(fn (TimeLog $log) => $log->completedHours()));
     }
@@ -57,12 +100,17 @@ class TimeLog extends Model
 
     public function completedHours(): float
     {
+        return round($this->workedHours($this->clock_out), 2);
+    }
+
+    public function workedHours(CarbonInterface $asOf): float
+    {
         if ($this->hours !== null) {
             return (float) $this->hours;
         }
 
-        $seconds = $this->clock_out->getTimestamp() - $this->clock_in->getTimestamp();
+        $seconds = ($this->clock_out ?? $asOf)->getTimestamp() - $this->clock_in->getTimestamp();
 
-        return round(max(0, $seconds - $this->break_minutes * 60) / 3600, 2);
+        return max(0, $seconds - $this->break_minutes * 60) / 3600;
     }
 }
