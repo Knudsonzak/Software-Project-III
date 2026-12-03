@@ -19,6 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/clock-in', [TimeLogController::class, 'clockIn'])->name('clock-in');
     Route::post('/clock-out', [TimeLogController::class, 'clockOut'])->name('clock-out');
+    Route::get('/timesheet', [EmployeePortalController::class, 'timesheet'])->name('timesheet');
     Route::get('/admin/leaves', [AdminLeaveController::class, 'index'])->name('admin.leaves.index');
     Route::patch('/admin/leaves/{leaveForm}/approve', [AdminLeaveController::class, 'approve'])->name('admin.leaves.approve');
     Route::patch('/admin/leaves/{leaveForm}/reject', [AdminLeaveController::class, 'reject'])->name('admin.leaves.reject');
