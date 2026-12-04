@@ -60,6 +60,135 @@ class AdminAttendanceTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_admin_can_approve_a_completed_pending_time_sheet(): void
+    {
+        Carbon::setTestNow('2026-11-24 12:00:00');
+        $admin = $this->employee('admin@example.com', 'admin');
+        $alice = $this->employee('alice@example.com', 'employee', 'Alice Employee');
+        $this->insertLog($alice, '2026-11-24 08:00:00', '2026-11-24 16:00:00', 30, 7.5);
+        $timeLogId = DB::table('time_logs')->value('id');
+        $filters = ['start_date' => '2026-11-24', 'end_date' => '2026-11-24'];
+
+        $this->actingAs($admin)
+            ->patch(route('admin.attendance.approve', ['timeLog' => $timeLogId] + $filters))
+            ->assertRedirect(route('admin.attendance.index', $filters));
+
+        $this->assertDatabaseHas('time_logs', [
+            'id' => $timeLogId,
+            'status' => 'approved',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', $filters))
+            ->assertOk()
+            ->assertSee('Time sheet approved.')
+            ->assertSee('Approved')
+            ->assertSee('Return to Pending')
+            ->assertDontSee('Approve time sheet');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_admin_can_reject_a_completed_pending_time_sheet(): void
+    {
+        $admin = $this->employee('admin@example.com', 'admin');
+        $employee = $this->employee('employee@example.com');
+        $this->insertLog($employee, '2026-11-24 08:00:00', '2026-11-24 16:00:00', 0, 8);
+        $timeLogId = DB::table('time_logs')->value('id');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.attendance.reject', $timeLogId))
+            ->assertRedirect(route('admin.attendance.index'));
+
+        $this->assertDatabaseHas('time_logs', [
+            'id' => $timeLogId,
+            'status' => 'rejected',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', ['start_date' => '2026-11-24', 'end_date' => '2026-11-24']))
+            ->assertOk()
+            ->assertSee('Time sheet rejected.')
+            ->assertSee('Rejected')
+            ->assertSee('Return to Pending')
+            ->assertDontSee('Reject time sheet');
+    }
+
+    public function test_admin_can_return_approved_and_rejected_time_sheets_to_pending(): void
+    {
+        $admin = $this->employee('admin@example.com', 'admin');
+        $employee = $this->employee('employee@example.com');
+        $this->insertLog($employee, '2026-11-24 08:00:00', '2026-11-24 12:00:00', 0, 4);
+        $this->insertLog($employee, '2026-11-25 08:00:00', '2026-11-25 12:00:00', 0, 4);
+        $timeLogIds = DB::table('time_logs')->orderBy('id')->pluck('id');
+        DB::table('time_logs')->where('id', $timeLogIds[0])->update(['status' => 'approved']);
+        DB::table('time_logs')->where('id', $timeLogIds[1])->update(['status' => 'rejected']);
+
+        foreach ($timeLogIds as $timeLogId) {
+            $this->actingAs($admin)
+                ->patch(route('admin.attendance.pending', $timeLogId))
+                ->assertRedirect(route('admin.attendance.index'));
+
+            $this->assertDatabaseHas('time_logs', [
+                'id' => $timeLogId,
+                'status' => 'pending',
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', ['start_date' => '2026-11-24', 'end_date' => '2026-11-25']))
+            ->assertOk()
+            ->assertSee('Approve time sheet')
+            ->assertSee('Reject time sheet');
+    }
+
+    public function test_admin_cannot_approve_an_open_time_sheet(): void
+    {
+        $admin = $this->employee('admin@example.com', 'admin');
+        $employee = $this->employee('employee@example.com');
+        $this->insertLog($employee, '2026-11-24 08:00:00', null, 0, null);
+        $timeLogId = DB::table('time_logs')->value('id');
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', ['start_date' => '2026-11-24', 'end_date' => '2026-11-24']))
+            ->assertOk()
+            ->assertSee('In progress')
+            ->assertDontSee('Approve time sheet');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.attendance.approve', $timeLogId))
+            ->assertRedirect(route('admin.attendance.index'))
+            ->assertSessionHas('error', 'Only completed pending time sheets can be approved.');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.attendance.reject', $timeLogId))
+            ->assertRedirect(route('admin.attendance.index'))
+            ->assertSessionHas('error', 'Only completed pending time sheets can be rejected.');
+
+        $this->assertDatabaseHas('time_logs', [
+            'id' => $timeLogId,
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_regular_employee_cannot_approve_a_time_sheet(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $this->insertLog($employee, '2026-11-24 08:00:00', '2026-11-24 16:00:00', 0, 8);
+        $timeLogId = DB::table('time_logs')->value('id');
+
+        foreach (['approve', 'reject', 'pending'] as $action) {
+            $this->actingAs($employee)
+                ->patch(route('admin.attendance.' . $action, $timeLogId))
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('time_logs', [
+            'id' => $timeLogId,
+            'status' => 'pending',
+        ]);
+    }
+
     public function test_admin_can_filter_and_sort_attendance_by_department(): void
     {
         Carbon::setTestNow('2026-11-24 12:00:00');
