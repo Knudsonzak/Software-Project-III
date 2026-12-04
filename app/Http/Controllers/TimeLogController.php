@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TimeLog;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,6 +117,58 @@ class TimeLogController extends Controller
             'totalHours' => $totalHours,
             'totalEmployees' => $totalEmployees,
         ]);
+    }
+
+    public function approve(Request $request, TimeLog $timeLog): RedirectResponse
+    {
+        return $this->updateTimeLogStatus(
+            $request,
+            $timeLog,
+            ['pending'],
+            'approved',
+            'Time sheet approved.',
+            'Only completed pending time sheets can be approved.'
+        );
+    }
+
+    public function returnToPending(Request $request, TimeLog $timeLog): RedirectResponse
+    {
+        return $this->updateTimeLogStatus(
+            $request,
+            $timeLog,
+            ['approved', 'rejected'],
+            'pending',
+            'Time sheet returned to pending.',
+            'Only completed approved or rejected time sheets can be returned to pending.'
+        );
+    }
+
+    private function updateTimeLogStatus(
+        Request $request,
+        TimeLog $timeLog,
+        array $allowedStatuses,
+        string $status,
+        string $successMessage,
+        string $errorMessage
+    ): RedirectResponse {
+        abort_unless($request->user()?->role === 'admin', 403);
+
+        $updated = DB::table('time_logs')
+            ->where('id', $timeLog->id)
+            ->whereIn('status', $allowedStatuses)
+            ->whereNotNull('clock_out')
+            ->update([
+                'status' => $status,
+                'updated_at' => now(),
+            ]);
+
+        $redirect = redirect()->route('admin.attendance.index', $request->query());
+
+        if (! $updated) {
+            return $redirect->with('error', $errorMessage);
+        }
+
+        return $redirect->with('success', $successMessage);
     }
 
     public function clockIn(): RedirectResponse

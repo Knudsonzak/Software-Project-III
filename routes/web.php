@@ -28,6 +28,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('admin')->group(function () {
         Route::get('/admin/attendance', [TimeLogController::class, 'index'])->name('admin.attendance.index');
+        Route::patch('/admin/attendance/{timeLog}/approve', [TimeLogController::class, 'approve'])->name('admin.attendance.approve');
+        Route::patch('/admin/attendance/{timeLog}/pending', [TimeLogController::class, 'returnToPending'])->name('admin.attendance.pending');
     });
 
     Route::get('/dashboard', function () {

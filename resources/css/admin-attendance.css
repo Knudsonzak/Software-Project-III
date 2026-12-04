@@ -24,6 +24,8 @@
 .attendance-status-approved, .attendance-status-active { background: #e8f7ef; color: #28784a; }
 .attendance-status-rejected { background: #fff0f0; color: #a52e2e; }
 .attendance-status-pending { background: #fff5df; color: #926309; }
+.attendance-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.attendance-action-button { min-height: 34px; padding: 7px 10px; font-size: .72rem; white-space: nowrap; }
 .attendance-empty-state { padding: 42px 14px !important; color: #8490a1 !important; text-align: center; }
 .attendance-pagination { display: flex; justify-content: flex-end; padding-top: 16px; }
 .attendance-pagination .pagination { margin-bottom: 0; }
