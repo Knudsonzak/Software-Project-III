@@ -50,4 +50,9 @@ class Employee extends Authenticatable
     {
         return $this->hasMany(TimeLog::class, 'emp_id', 'emp_id');
     }
+
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(Shift::class, 'emp_id', 'emp_id');
+    }
 }

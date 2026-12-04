@@ -21,6 +21,8 @@ class TimeLog extends Model
         'break_minutes',
         'hours',
         'status',
+        'attendance_status',
+        'minutes_late',
     ];
 
     protected function casts(): array
@@ -29,6 +31,7 @@ class TimeLog extends Model
             'clock_in' => 'datetime',
             'clock_out' => 'datetime',
             'hours' => 'decimal:2',
+            'minutes_late' => 'integer',
         ];
     }
 

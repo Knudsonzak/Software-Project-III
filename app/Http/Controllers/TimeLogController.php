@@ -138,10 +138,32 @@ class TimeLogController extends Controller
                 return true;
             }
 
+            $clockIn = now();
+            $shift = $employee->shifts()
+                ->whereDate('work_date', $clockIn->toDateString())
+                ->orderBy('expected_start')
+                ->first();
+            $attendanceStatus = 'unscheduled';
+            $minutesLate = 0;
+
+            if ($shift !== null) {
+                $expectedStart = Carbon::parse($shift->work_date->toDateString().' '.$shift->expected_start);
+                $graceDeadline = $expectedStart->copy()->addMinutes(5);
+
+                if ($clockIn->gt($graceDeadline)) {
+                    $attendanceStatus = 'late';
+                    $minutesLate = (int) ceil(($clockIn->getTimestamp() - $expectedStart->getTimestamp()) / 60);
+                } else {
+                    $attendanceStatus = 'on_time';
+                }
+            }
+
             DB::table('time_logs')->insert([
                 'emp_id' => $employee->emp_id,
-                'clock_in' => now(),
+                'clock_in' => $clockIn,
                 'status' => 'pending',
+                'attendance_status' => $attendanceStatus,
+                'minutes_late' => $minutesLate,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

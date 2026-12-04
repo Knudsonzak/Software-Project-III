@@ -75,6 +75,30 @@
                     <p class="employee-subtle" id="clock-unavailable">{{ $activeLog ? 'Your timer updates while you are clocked in.' : 'Clock in to start your work timer.' }}</p>
                 </section>
 
+                <section class="employee-card employee-schedule" aria-labelledby="schedule-title">
+                    <div class="employee-card-heading">
+                        <div>
+                            <h2 id="schedule-title">My Schedule</h2>
+                            <p>Upcoming planned shifts</p>
+                        </div>
+                    </div>
+                    <div class="employee-table-wrap">
+                        <table class="employee-table">
+                            <thead><tr><th scope="col">Date</th><th scope="col">Shift</th></tr></thead>
+                            <tbody>
+                                @forelse ($upcomingShifts as $shift)
+                                    <tr>
+                                        <td>{{ $shift->work_date->format('D, M j, Y') }}</td>
+                                        <td>{{ \Carbon\Carbon::parse($shift->expected_start)->format('g:i A') }} &ndash; {{ \Carbon\Carbon::parse($shift->expected_end)->format('g:i A') }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="2" class="employee-empty">No upcoming shifts are scheduled.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <section class="employee-card employee-leaves" aria-labelledby="leave-title">
                     <div class="employee-card-heading">
                         <div>

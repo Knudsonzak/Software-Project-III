@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminLeaveController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\ShiftController;
 
 Route::get('/', function () {
     return view('login');
@@ -28,6 +29,10 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('admin')->group(function () {
         Route::get('/admin/attendance', [TimeLogController::class, 'index'])->name('admin.attendance.index');
+        Route::resource('admin/shifts', ShiftController::class)
+            ->except('show')
+            ->parameters(['shifts' => 'shift'])
+            ->names('admin.shifts');
     });
 
     Route::get('/dashboard', function () {

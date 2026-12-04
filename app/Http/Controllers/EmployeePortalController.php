@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TimeLog;
+use App\Models\Shift;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -99,6 +100,13 @@ class EmployeePortalController extends Controller
             'leaves' => $leaves,
             'activeLog' => $activeLog,
             'activeHours' => $activeLog ? $activeLog->workedHours($now) : 0,
+            'upcomingShifts' => Shift::query()
+                ->where('emp_id', $employeeId)
+                ->whereDate('work_date', '>=', $now->toDateString())
+                ->orderBy('work_date')
+                ->orderBy('expected_start')
+                ->limit(7)
+                ->get(),
             'pendingLeaves' => DB::table('leave_forms')->where('emp_id', $employeeId)->where('status', 'pending')->count(),
         ]);
     }
