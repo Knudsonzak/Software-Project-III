@@ -22,7 +22,7 @@
                     @if (auth()->user()?->role === 'admin')
                         <a class="sidebar-link {{ request()->is('admin/attendance*') ? 'active' : '' }}" href="{{ route('admin.attendance.index') }}" @if (request()->is('admin/attendance*')) aria-current="page" @endif><span aria-hidden="true">◷</span> Attendance</a>
                     @else
-                        <span class="sidebar-link sidebar-link-muted"><span aria-hidden="true">◷</span> Attendance</span>
+                        <a class="sidebar-link {{ request()->routeIs('timesheet') ? 'active' : '' }}" href="{{ route('timesheet') }}"><span aria-hidden="true">◷</span> Timesheets</a>
                     @endif
                     <span class="sidebar-link sidebar-link-muted"><span aria-hidden="true">▤</span> Payroll</span>
                     @if (auth()->user()?->role === 'admin')

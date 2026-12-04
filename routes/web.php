@@ -8,6 +8,7 @@ use App\Http\Controllers\TimeLogController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminLeaveController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\PayrollController;
 
 Route::get('/', function () {
     return view('login');
@@ -19,6 +20,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/clock-in', [TimeLogController::class, 'clockIn'])->name('clock-in');
     Route::post('/clock-out', [TimeLogController::class, 'clockOut'])->name('clock-out');
+    Route::get('/timesheet', [EmployeePortalController::class, 'timesheet'])->name('timesheet');
     Route::get('/admin/leaves', [AdminLeaveController::class, 'index'])->name('admin.leaves.index');
     Route::patch('/admin/leaves/{leaveForm}/approve', [AdminLeaveController::class, 'approve'])->name('admin.leaves.approve');
     Route::patch('/admin/leaves/{leaveForm}/reject', [AdminLeaveController::class, 'reject'])->name('admin.leaves.reject');
@@ -38,4 +40,12 @@ Route::middleware('auth')->group(function () {
         ->parameters(['employees' => 'employee']);
     Route::get('/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
     Route::post('/leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
+
+    Route::get('/payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
+    Route::get('/payrolls/{payroll}/payslip', [PayrollController::class, 'payslip'])->name('payrolls.payslip');
+
+    Route::middleware('admin')->group(function () {
+        Route::post('/payrolls', [PayrollController::class, 'store'])->name('payrolls.store');
+        Route::patch('/payrolls/{payroll}/pay', [PayrollController::class, 'markPaid'])->name('payrolls.pay');
+    });
 });

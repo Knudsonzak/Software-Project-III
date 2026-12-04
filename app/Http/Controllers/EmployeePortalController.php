@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TimeLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,36 @@ use Illuminate\View\View;
 
 class EmployeePortalController extends Controller
 {
+    public function timesheet(Request $request): View
+    {
+        abort_unless($request->user()->role === 'employee', 403);
+
+        $filters = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = isset($filters['month'])
+            ? Carbon::createFromFormat('!Y-m', $filters['month'])
+            : now()->startOfMonth();
+        $calendarStart = $month->copy()->startOfWeek(Carbon::MONDAY);
+        $calendarEnd = $month->copy()->endOfMonth()->startOfWeek(Carbon::MONDAY)->addWeek();
+        $employeeId = $request->user()->emp_id;
+        $monthEnd = $month->copy()->addMonth();
+
+        $logs = TimeLog::query()
+            ->where('emp_id', $employeeId)
+            ->overlapping($month, $monthEnd)
+            ->get()
+            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($month, $monthEnd))
+            ->sortByDesc('clock_in');
+
+        return view('employee-timesheet', [
+            'month' => $month,
+            'calendarStart' => $calendarStart,
+            'calendarEnd' => $calendarEnd,
+            'logs' => $logs,
+            'dailyHours' => TimeLog::dailyHoursFor($employeeId, $calendarStart, $calendarEnd),
+            'weeklyHours' => TimeLog::weeklyHoursFor($employeeId, $calendarStart, $calendarEnd),
+        ]);
+    }
+    
     public function index(Request $request): View
     {
         abort_unless($request->user()->role === 'employee', 403);
@@ -17,14 +48,18 @@ class EmployeePortalController extends Controller
         $now = now();
         $monthStart = $now->copy()->startOfMonth();
         $weekStart = $now->copy()->startOfDay()->subDays(6);
-        $logs = DB::table('time_logs')
+        $start = $monthStart->min($weekStart);
+        $end = $now->copy()->startOfDay()->addDay();
+        $logs = TimeLog::query()
             ->where('emp_id', $employeeId)
-            ->whereBetween('clock_in', [$monthStart->min($weekStart), $now])
-            ->get();
+            ->overlapping($start, $end)
+            ->where('clock_in', '<=', $now)
+            ->get()
+            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($start, $end, $now));
 
         $monthHours = $logs
-            ->filter(fn ($log) => Carbon::parse($log->clock_in)->greaterThanOrEqualTo($monthStart))
-            ->sum(fn ($log) => $this->hours($log, $now));
+            ->filter(fn (TimeLog $log) => $log->clock_in->gte($monthStart))
+            ->sum(fn (TimeLog $log) => $log->workedHours($now));
 
         $weekly = collect(range(6, 0))->map(function ($daysAgo) use ($logs, $now) {
             $date = $now->copy()->subDays($daysAgo);
@@ -32,8 +67,8 @@ class EmployeePortalController extends Controller
             return [
                 'label' => $date->format('D'),
                 'date' => $date->format('M j'),
-                'hours' => round($logs->filter(fn ($log) => Carbon::parse($log->clock_in)->isSameDay($date))
-                    ->sum(fn ($log) => $this->hours($log, $now)), 1),
+                'hours' => round($logs->filter(fn (TimeLog $log) => $log->clock_in->isSameDay($date))
+                    ->sum(fn (TimeLog $log) => $log->workedHours($now)), 1),
             ];
         });
 
@@ -51,7 +86,7 @@ class EmployeePortalController extends Controller
             ->orderByDesc('leave_forms.form_id')
             ->limit(5)
             ->get();
-        $activeLog = DB::table('time_logs')
+        $activeLog = TimeLog::query()
             ->where('emp_id', $employeeId)
             ->whereNull('clock_out')
             ->orderByDesc('clock_in')
@@ -63,16 +98,9 @@ class EmployeePortalController extends Controller
             'payroll' => $payroll,
             'leaves' => $leaves,
             'activeLog' => $activeLog,
-            'activeHours' => $activeLog ? $this->hours($activeLog, $now) : 0,
+            'activeHours' => $activeLog ? $activeLog->workedHours($now) : 0,
             'pendingLeaves' => DB::table('leave_forms')->where('emp_id', $employeeId)->where('status', 'pending')->count(),
         ]);
     }
 
-    private function hours(object $log, Carbon $now): float
-    {
-        $start = Carbon::parse($log->clock_in);
-        $end = $log->clock_out ? Carbon::parse($log->clock_out) : $now;
-
-        return max(0, ($end->getTimestamp() - $start->getTimestamp()) / 60 - $log->break_minutes) / 60;
-    }
 }
