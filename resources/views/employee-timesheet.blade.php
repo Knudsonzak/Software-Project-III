@@ -54,7 +54,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="employee-footnote">Completed shifts count on their clock-in date, less breaks. Each shift is rounded to two decimal hours; in-progress shifts are excluded.</p>
+                <p class="employee-footnote">Completed shifts are split at midnight. Breaks are spread proportionally across the days worked. Calendar totals exclude in-progress shifts.</p>
             </section>
 
             <section class="employee-card timesheet-entries" aria-labelledby="entries-title">

@@ -12,6 +12,24 @@ class EmployeeDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_active_overnight_shift_splits_dashboard_hours_at_the_month_boundary(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 02:00:00'));
+        $employee = $this->employee('employee@example.com');
+
+        DB::table('time_logs')->insert([
+            'emp_id' => $employee->emp_id,
+            'clock_in' => '2026-11-30 23:00:00',
+            'break_minutes' => 0,
+        ]);
+
+        $this->actingAs($employee)->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('monthHours', 2.0)
+            ->assertViewHas('activeHours', 3.0)
+            ->assertViewHas('weekly', fn ($days) => $days->slice(-2)->pluck('hours')->all() === [1.0, 2.0]);
+    }
+
     public function test_dashboard_shows_only_the_signed_in_employees_data(): void
     {
         Carbon::setTestNow('2026-11-20 12:00:00');

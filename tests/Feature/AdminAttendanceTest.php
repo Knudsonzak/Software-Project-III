@@ -13,6 +13,22 @@ class AdminAttendanceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_attendance_includes_only_the_overnight_hours_within_the_selected_day(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 02:00:00'));
+        $admin = $this->employee('admin@example.com', 'admin');
+        $employee = $this->employee('employee@example.com');
+        $this->insertLog($employee, '2026-11-30 22:00:00', '2026-12-01 02:00:00', 30, 3.5);
+        $this->insertLog($employee, '2026-11-30 21:00:00', '2026-12-01 00:00:00', 0, 3);
+
+        $this->actingAs($admin)->get(route('admin.attendance.index'))
+            ->assertOk()
+            ->assertViewHas('totalHours', 1.75)
+            ->assertViewHas('totalEmployees', 1)
+            ->assertViewHas('attendanceLogs', fn ($logs) => $logs->total() === 1)
+            ->assertSee('Dec 1, 2026');
+    }
+
     public function test_admin_can_filter_attendance_by_date_range_and_employee_and_see_total_hours(): void
     {
         Carbon::setTestNow('2026-11-24 12:00:00');

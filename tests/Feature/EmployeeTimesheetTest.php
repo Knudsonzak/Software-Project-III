@@ -63,8 +63,9 @@ class EmployeeTimesheetTest extends TestCase
             ->assertSee('In progress')
             ->assertDontSee('Nov 1, 2026 4:32 AM')
             ->assertDontSee('11.00 hrs')
-            ->assertViewHas('logs', fn ($logs) => $logs->count() === 5 && $logs->every(fn ($log) => $log->emp_id === $employee->emp_id))
-            ->assertViewHas('dailyHours', fn ($hours) => $hours->get('2026-11-01') == 3.5
+            ->assertViewHas('logs', fn ($logs) => $logs->count() === 6 && $logs->every(fn ($log) => $log->emp_id === $employee->emp_id))
+            ->assertViewHas('dailyHours', fn ($hours) => $hours->get('2026-10-31') == 1.75
+                && $hours->get('2026-11-01') == 5.25
                 && $hours->get('2026-11-02') == 1
                 && ! $hours->has('2026-11-03'))
             ->assertViewHas('weeklyHours', fn ($hours) => $hours->get('2026-10-26') == 7

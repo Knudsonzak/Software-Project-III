@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TimeLog;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -40,12 +42,14 @@ class TimeLogController extends Controller
             ->orderBy('department_name')
             ->get(['department_id', 'department_name']);
 
-        $logsQuery = DB::table('time_logs')
+        $start = Carbon::parse($startDate)->startOfDay();
+        $end = Carbon::parse($endDate)->startOfDay()->addDay();
+        $now = now();
+        $logsQuery = TimeLog::query()
             ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
             ->leftJoin('departments', 'departments.department_id', '=', 'employees.department_id')
             ->where('employees.role', 'employee')
-            ->whereDate('time_logs.clock_in', '>=', $startDate)
-            ->whereDate('time_logs.clock_in', '<=', $endDate)
+            ->overlapping($start, $end)
             ->select([
                 'time_logs.*',
                 'employees.name as employee_name',
@@ -61,48 +65,23 @@ class TimeLogController extends Controller
             $logsQuery->where('employees.department_id', $filters['department_id']);
         }
 
-        $matchingLogs = clone $logsQuery;
-        $totalHours = (float) (clone $logsQuery)->sum('time_logs.hours');
-        $totalEmployees = (clone $logsQuery)
-            ->distinct()
-            ->count('time_logs.emp_id');
-
-        $unrecordedLogs = (clone $logsQuery)
-            ->whereNull('time_logs.hours')
-            ->get(['time_logs.clock_in', 'time_logs.clock_out', 'time_logs.break_minutes']);
-
-        foreach ($unrecordedLogs as $log) {
-            $clockIn = Carbon::parse($log->clock_in);
-            $clockOut = $log->clock_out ? Carbon::parse($log->clock_out) : now();
-            $elapsedSeconds = max(0, $clockOut->getTimestamp() - $clockIn->getTimestamp());
-            $totalHours += max(0, $elapsedSeconds - ((int) $log->break_minutes * 60)) / 3600;
-        }
-
+        $entries = $logsQuery->get()
+            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($start, $end, $now));
+        $sort = [['clock_in', 'desc']];
         if ($departmentSort !== null) {
-            $matchingLogs
-                ->orderByRaw("COALESCE(NULLIF(departments.department_name, ''), 'Unassigned') {$departmentSort}")
-                ->orderBy('employees.name')
-                ->orderByDesc('time_logs.clock_in');
-        } else {
-            $matchingLogs->orderByDesc('time_logs.clock_in');
+            array_unshift($sort, ['department_name', $departmentSort], ['employee_name', 'asc']);
         }
 
-        $attendanceLogs = $matchingLogs->paginate(25)->withQueryString();
-
-        $attendanceLogs->getCollection()->transform(function ($log): object {
-            if ($log->hours !== null) {
-                $log->hours_worked = (float) $log->hours;
-
-                return $log;
-            }
-
-            $clockIn = Carbon::parse($log->clock_in);
-            $clockOut = $log->clock_out ? Carbon::parse($log->clock_out) : now();
-            $elapsedSeconds = max(0, $clockOut->getTimestamp() - $clockIn->getTimestamp());
-            $log->hours_worked = max(0, $elapsedSeconds - ((int) $log->break_minutes * 60)) / 3600;
-
-            return $log;
-        });
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $attendanceLogs = new LengthAwarePaginator(
+            $entries->sortBy($sort)->forPage($page, 25)->values(),
+            $entries->count(),
+            25,
+            $page,
+            ['path' => $request->url()],
+        );
+        $attendanceLogs->withQueryString();
+        $attendanceLogs->getCollection()->each(fn (TimeLog $log) => $log->hours_worked = $log->workedHours($now));
 
         return view('admin.attendance.index', [
             'attendanceLogs' => $attendanceLogs,
@@ -113,8 +92,8 @@ class TimeLogController extends Controller
             'departmentSort' => $departmentSort,
             'startDate' => $startDate,
             'endDate' => $endDate,
-            'totalHours' => $totalHours,
-            'totalEmployees' => $totalEmployees,
+            'totalHours' => $entries->sum(fn (TimeLog $log) => $log->workedHours($now)),
+            'totalEmployees' => $entries->pluck('emp_id')->unique()->count(),
         ]);
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TimeLog;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class AdminDashboardController extends Controller
@@ -10,12 +12,7 @@ class AdminDashboardController extends Controller
     {
         $today = today();
         $employeeCount = DB::table('employees')->where('role', 'employee')->count();
-        $present = DB::table('time_logs')
-            ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
-            ->where('employees.role', 'employee')
-            ->whereDate('clock_in', $today)
-            ->distinct()
-            ->count('time_logs.emp_id');
+        $present = $this->presentOn($today);
         $absent = max(0, $employeeCount - $present);
 
         $attendanceTrend = collect(range(6, 0))->map(function ($daysAgo) {
@@ -23,12 +20,7 @@ class AdminDashboardController extends Controller
 
             return [
                 'label' => $date->format('D'),
-                'value' => DB::table('time_logs')
-                    ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
-                    ->where('employees.role', 'employee')
-                    ->whereDate('clock_in', $date)
-                    ->distinct()
-                    ->count('time_logs.emp_id'),
+                'value' => $this->presentOn($date),
             ];
         });
 
@@ -69,5 +61,15 @@ class AdminDashboardController extends Controller
                 ->limit(6)
                 ->get(),
         ]);
+    }
+
+    private function presentOn(CarbonInterface $date): int
+    {
+        return TimeLog::query()
+            ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
+            ->where('employees.role', 'employee')
+            ->overlapping($date, $date->copy()->addDay())
+            ->distinct()
+            ->count('time_logs.emp_id');
     }
 }
