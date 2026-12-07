@@ -37,11 +37,13 @@ class PayrollController extends Controller
         $validated = $request->validate([
             'emp_id' => ['required', 'integer', 'exists:employees,emp_id'],
             'week_start' => ['nullable', 'date'],
+            'single_week_start' => ['nullable', 'date'],
         ]);
 
         $employee = Employee::findOrFail($validated['emp_id']);
-        $weekStart = isset($validated['week_start'])
-            ? Carbon::parse($validated['week_start'])->startOfWeek(Carbon::MONDAY)
+        $rawWeek = $validated['single_week_start'] ?? $validated['week_start'] ?? null;
+        $weekStart = $rawWeek
+            ? Carbon::parse($rawWeek)->startOfWeek(Carbon::MONDAY)
             : now()->startOfWeek(Carbon::MONDAY);
 
         try {
@@ -63,6 +65,10 @@ class PayrollController extends Controller
 
     public function generateWeekly(Request $request): RedirectResponse
     {
+        $request->validate([
+            'week_start' => ['nullable', 'date'],
+        ]);
+
         $weekStart = $request->filled('week_start')
             ? Carbon::parse($request->input('week_start'))->startOfWeek(Carbon::MONDAY)
             : now()->startOfWeek(Carbon::MONDAY);
@@ -79,7 +85,8 @@ class PayrollController extends Controller
         return Redirect::back()
             ->with('success', "Weekly payroll generated for {$created} employee(s).");
     }
-public function createWeeklyPayrollForEmployee(Employee $employee, Carbon $weekStart): ?Payroll
+
+    public function createWeeklyPayrollForEmployee(Employee $employee, Carbon $weekStart): ?Payroll
     {
         $start = $weekStart->copy()->startOfWeek(Carbon::MONDAY);
         $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
@@ -108,7 +115,7 @@ public function createWeeklyPayrollForEmployee(Employee $employee, Carbon $weekS
 
         $basePay = round($regularHours * $hourlyRate, 2);
         $overtimePay = round($overtimeHours * ($hourlyRate * self::OVERTIME_MULTIPLIER), 2);
-        $grossPay = $basePay + $overtimePay;
+        $grossPay = round($basePay + $overtimePay, 2);
         $deductions = round($grossPay * self::TAX_RATE, 2);
         $netSalary = max(0.0, round($grossPay - $deductions, 2));
 

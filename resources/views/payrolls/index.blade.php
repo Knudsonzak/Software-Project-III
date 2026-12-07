@@ -8,7 +8,7 @@
         </p>
         <h1 style="margin: 0;">Payroll Processing</h1>
         <p style="margin: 0.25rem 0 0; color: #64748b;">
-            Automatically calculate weekly employee pay from time logs (1.5&times; overtime over 40 hrs, 6% tax deduction), mark payments as paid, and open payslips.
+            Automatically calculate weekly employee pay from time logs (1.5× overtime over 40 hrs, 6% tax deduction), mark payments as paid, and open payslips.
         </p>
     </div>
 
@@ -22,34 +22,33 @@
 
     @if(auth()->user()->role === 'admin')
         <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
-           <form method="POST" action="{{ route('payrolls.generate-weekly') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem;">
-    @csrf
-    <div>
-        <label for="batch_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
-        <input type="date" name="week_start" id="batch_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
-    </div>
-    <button type="submit" class="btn btn-primary">Run Weekly Payroll Now</button>
-</form>
+            <form method="POST" action="{{ route('payrolls.generate-weekly') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem;">
+                @csrf
+                <div>
+                    <label for="batch_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
+                    <input type="date" name="week_start" id="batch_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+                </div>
+                <button type="submit" class="btn btn-primary">Run Weekly Payroll Now</button>
+            </form>
 
-<form method="POST" action="{{ route('payrolls.store') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
-    @csrf
-    <div>
-        <label for="emp_id" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Employee</label>
-        <select name="emp_id" id="emp_id" required style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 220px;">
-            <option value="">-- Select an employee --</option>
-            @foreach($employees as $employee)
-                <option value="{{ $employee->emp_id }}">
-                    {{ $employee->name }} (${{ number_format((float) $employee->salary / 2080, 2) }}/hr)
-                </option>
-            @endforeach
-        </select>
-    </div>
-    <div>
-        <label for="week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
-        <input type="date" name="week_start" id="week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
-    </div>
-    <button type="submit" class="btn btn-secondary">Calculate Single Employee</button>
-</form>
+            <form method="POST" action="{{ route('payrolls.store') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                @csrf
+                <div>
+                    <label for="emp_id" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Employee</label>
+                    <select name="emp_id" id="emp_id" required style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 220px;">
+                        <option value="">-- Select an employee --</option>
+                        @foreach($employees as $employee)
+                            <option value="{{ $employee->emp_id }}">
+                                {{ $employee->name }} (${{ number_format((float) $employee->salary / 2080, 2) }}/hr)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="single_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
+                    <input type="date" name="single_week_start" id="single_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+                </div>
+                <button type="submit" class="btn btn-secondary">Calculate Single Employee</button>
             </form>
         </div>
     @endif
