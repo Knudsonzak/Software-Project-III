@@ -79,14 +79,14 @@ class PayrollController extends Controller
         return Redirect::back()
             ->with('success', "Weekly payroll generated for {$created} employee(s).");
     }
-
-    public function createWeeklyPayrollForEmployee(Employee $employee, Carbon $weekStart): ?Payroll
+public function createWeeklyPayrollForEmployee(Employee $employee, Carbon $weekStart): ?Payroll
     {
         $start = $weekStart->copy()->startOfWeek(Carbon::MONDAY);
         $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
+        $weekStartDate = $start->toDateString();
 
         $alreadyGenerated = Payroll::where('emp_id', $employee->emp_id)
-            ->whereBetween('created_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
+            ->where('week_start', $weekStartDate)
             ->exists();
 
         if ($alreadyGenerated) {
@@ -114,6 +114,7 @@ class PayrollController extends Controller
 
         return Payroll::create([
             'emp_id' => $employee->emp_id,
+            'week_start' => $weekStartDate,
             'base_salary' => $basePay,
             'overtime_hours' => round($overtimeHours, 2),
             'overtime_pay' => $overtimePay,

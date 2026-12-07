@@ -22,40 +22,34 @@
 
     @if(auth()->user()->role === 'admin')
         <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #e2e8f0;">
-                <div>
-                    <h2 style="margin: 0; font-size: 1.15rem;">Generate Weekly Payroll</h2>
-                    <p style="margin: 0.25rem 0 0; color: #64748b; font-size: 0.9rem;">
-                        Runs automatically every Sunday at 11:59 PM, or trigger on demand for all employees below.
-                    </p>
-                </div>
+           <form method="POST" action="{{ route('payrolls.generate-weekly') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem;">
+    @csrf
+    <div>
+        <label for="batch_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
+        <input type="date" name="week_start" id="batch_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+    </div>
+    <button type="submit" class="btn btn-primary">Run Weekly Payroll Now</button>
+</form>
 
-                <form method="POST" action="{{ route('payrolls.generate-weekly') }}">
-                    @csrf
-                    <button type="submit" class="btn btn-primary">Run Weekly Payroll Now</button>
-                </form>
-            </div>
-
-            <form method="POST" action="{{ route('payrolls.store') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
-                @csrf
-                <div>
-                    <label for="emp_id" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Employee</label>
-                    <select name="emp_id" id="emp_id" required style="padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 220px;">
-                        <option value="">Select an employee</option>
-                        @foreach($employees as $employee)
-                            <option value="{{ $employee->emp_id }}">
-                                {{ $employee->name }} (${{ number_format((float) $employee->salary / 2080, 2) }}/hr)
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label for="week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
-                    <input type="date" name="week_start" id="week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.45rem; border: 1px solid #cbd5e1; border-radius: 6px;">
-                </div>
-
-                <button type="submit" class="btn btn-secondary">Calculate Single Employee</button>
+<form method="POST" action="{{ route('payrolls.store') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+    @csrf
+    <div>
+        <label for="emp_id" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Employee</label>
+        <select name="emp_id" id="emp_id" required style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 220px;">
+            <option value="">-- Select an employee --</option>
+            @foreach($employees as $employee)
+                <option value="{{ $employee->emp_id }}">
+                    {{ $employee->name }} (${{ number_format((float) $employee->salary / 2080, 2) }}/hr)
+                </option>
+            @endforeach
+        </select>
+    </div>
+    <div>
+        <label for="week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
+        <input type="date" name="week_start" id="week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+    </div>
+    <button type="submit" class="btn btn-secondary">Calculate Single Employee</button>
+</form>
             </form>
         </div>
     @endif
