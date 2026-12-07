@@ -41,11 +41,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
     Route::post('/leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
 
-    Route::get('/payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
-    Route::get('/payrolls/{payroll}/payslip', [PayrollController::class, 'payslip'])->name('payrolls.payslip');
+Route::get('/payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
+Route::get('/payrolls/{payroll}/payslip', [PayrollController::class, 'payslip'])->name('payrolls.payslip');
 
-    Route::middleware('admin')->group(function () {
-        Route::post('/payrolls', [PayrollController::class, 'store'])->name('payrolls.store');
-        Route::patch('/payrolls/{payroll}/pay', [PayrollController::class, 'markPaid'])->name('payrolls.pay');
-    });
+Route::middleware('admin')->group(function () {
+    Route::post('/payrolls', [PayrollController::class, 'store'])->name('payrolls.store');
+    Route::post('/payrolls/generate-weekly', [PayrollController::class, 'generateWeekly'])->name('payrolls.generate-weekly');
+    Route::patch('/payrolls/{payroll}/pay', [PayrollController::class, 'markPaid'])->name('payrolls.pay');
+});
+
 });
