@@ -11,7 +11,6 @@
         </div>
         <div class="admin-dashboard-actions">
             <a class="button button-outline" href="{{ route('admin.attendance.index') }}">View attendance</a>
-            <a class="button button-outline" href="{{ route('leaves.index') }}">Request leave</a>
             <a class="button button-primary" href="{{ route('admin.leaves.index') }}">Review leave requests</a>
         </div>
     </div>

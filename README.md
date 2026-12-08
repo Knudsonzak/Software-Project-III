@@ -72,7 +72,7 @@ php artisan storage:link
 ```
 
 On each deployment host, verify that `public/storage` links to `storage/app/public` and that the web server can read it and write profile pictures. Employee images are stored under `storage/app/public/profile_pictures`; only their relative paths are stored in the database.
-Employees can open My profile from the employee sidebar and upload or drag a picture into the upload box. Only their own picture can be changed this way.
+Employees can open My profile from the employee sidebar and upload or drag a picture into the upload box. Employees can only view their own profile; the employee directory and other profiles are available to admins. Only their own picture can be changed this way.
 
 ### 5. Build Assets
 ```bash
@@ -99,7 +99,7 @@ The application will be available at `http://localhost:8000`
 - Timesheets show personal entries and daily and Monday-to-Sunday weekly totals. Completed shifts are attributed to their clock-in date, including overnight shifts; recorded breaks are deducted and each shift is rounded to two decimal hours. In-progress shifts are excluded from totals.
 - Payslip dates reflect when payroll records were created; the current payroll schema does not record a payroll period.
 - Manage their profile information
-- Submit leave requests
+- Employees can submit leave requests; admins can review requests but cannot submit them.
 - View payroll information
 - Log work hours
 

@@ -18,15 +18,16 @@ class EmployeeDashboardTest extends TestCase
         $links = [
             route('dashboard'),
             route('employees.show', $employee),
-            route('employees.index'),
             route('timesheet'),
             route('leaves.index'),
             route('logout'),
         ];
 
-        foreach ([route('dashboard'), route('employees.show', $employee)] as $url) {
+        foreach ([route('dashboard'), route('employees.show', $employee), route('timesheet'), route('leaves.index')] as $url) {
             $response = $this->actingAs($employee)->get($url)->assertOk()
                 ->assertSee('Employee workspace')
+                ->assertSee('class="employee-shell"', false)
+                ->assertDontSee('href="'.route('employees.index').'"', false)
                 ->assertDontSee(route('admin.attendance.index'));
             foreach ($links as $link) {
                 $response->assertSee($link);
@@ -35,6 +36,18 @@ class EmployeeDashboardTest extends TestCase
 
         $profile = $this->get(route('employees.show', $employee));
         $this->assertMatchesRegularExpression('/class="employee-nav-item is-active" href="'.preg_quote(route('employees.show', $employee), '/').'"\s+aria-current="page"/', $profile->getContent());
+    }
+
+    public function test_employee_cannot_access_the_directory_or_another_profile(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $other = $this->employee('other@example.com');
+
+        $this->actingAs($employee)->get(route('employees.index'))->assertForbidden();
+        $this->get(route('employees.show', $other))
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('error');
+        $this->get(route('employees.show', $employee))->assertOk()->assertSee($employee->email);
     }
 
     public function test_dashboard_shows_only_the_signed_in_employees_data(): void

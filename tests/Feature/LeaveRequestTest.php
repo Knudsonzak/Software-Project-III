@@ -59,32 +59,45 @@ class LeaveRequestTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_submit_their_own_request_and_review_employee_requests(): void
+    public function test_admin_cannot_submit_leave_but_can_review_employee_requests(): void
     {
         $admin = $this->employee('admin@example.com', 'admin');
+        $employee = $this->employee('employee@example.com');
         $leaveTypeId = $this->createLeaveType();
+        $formId = DB::table('leave_forms')->insertGetId([
+            'emp_id' => $employee->emp_id,
+            'leave_type_id' => $leaveTypeId,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-10',
+            'status' => 'pending',
+        ], 'form_id');
 
         $this->actingAs($admin)
             ->get(route('leaves.index'))
-            ->assertOk()
-            ->assertSee('Submit Leave Request');
+            ->assertForbidden();
 
         $this->post(route('leaves.store'), [
             'leave_type_id' => $leaveTypeId,
             'start_date' => '2026-12-10',
             'end_date' => '2026-12-10',
-        ])->assertSessionHas('success');
+        ])->assertForbidden();
 
-        $this->assertDatabaseHas('leave_forms', [
-            'emp_id' => $admin->emp_id,
-            'leave_type_id' => $leaveTypeId,
-            'status' => 'pending',
-        ]);
+        $this->assertDatabaseCount('leave_forms', 1);
+        $this->assertDatabaseMissing('leave_forms', ['emp_id' => $admin->emp_id]);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Request leave')
+            ->assertSee('Review leave requests');
 
         $this->get(route('admin.leaves.index'))
             ->assertOk()
             ->assertSee('Employee Leave Requests')
-            ->assertSee('Request leave');
+            ->assertSee($employee->name)
+            ->assertDontSee('Request leave');
+
+        $this->patch(route('admin.leaves.approve', $formId))->assertSessionHas('success');
+        $this->assertDatabaseHas('leave_forms', ['form_id' => $formId, 'status' => 'approved']);
     }
 
     public function test_employee_cannot_access_admin_leave_review_or_change_status(): void
