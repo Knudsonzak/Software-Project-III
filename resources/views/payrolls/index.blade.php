@@ -61,6 +61,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Employee</th>
+                        <th>Week Of</th>
                         <th>Base Pay</th>
                         <th>Overtime</th>
                         <th>Tax (6%)</th>
@@ -74,6 +75,7 @@
                         <tr>
                             <td>#{{ $payroll->payroll_id }}</td>
                             <td>{{ $payroll->employee->name ?? 'N/A' }}</td>
+                            <td>{{ $payroll->week_start?->format('M j, Y') ?? 'N/A' }}</td>
                             <td>${{ number_format((float) $payroll->base_salary, 2) }}</td>
                             <td>${{ number_format((float) $payroll->overtime_pay, 2) }} ({{ number_format((float) $payroll->overtime_hours, 2) }} hrs)</td>
                             <td>${{ number_format((float) $payroll->deductions, 2) }}</td>
@@ -92,7 +94,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align: center; color: #64748b;">No payroll records found yet.</td>
+                            <td colspan="9" style="text-align: center; color: #64748b;">No payroll records found yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
