@@ -18,6 +18,8 @@ class LeaveRequestController extends Controller
 {
     public function index(): View
     {
+        abort_unless(Auth::user()?->role === 'employee', 403);
+
         $employee = $this->resolveEmployee();
         $leaveTypes = LeaveType::orderBy('name')->get();
 
@@ -37,6 +39,8 @@ class LeaveRequestController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->role === 'employee', 403);
+
         $employee = $this->resolveEmployee();
 
         if (! $employee) {

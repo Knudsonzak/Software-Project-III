@@ -17,6 +17,7 @@ class AdminDashboardTest extends TestCase
         foreach ([route('dashboard'), route('employees.index'), route('admin.attendance.index')] as $url) {
             $this->actingAs($admin)->get($url)->assertOk()
                 ->assertSee('Admin workspace')
+                ->assertSee('class="employee-shell"', false)
                 ->assertSee(route('employees.index'))
                 ->assertSee(route('admin.attendance.index'))
                 ->assertSee(route('admin.leaves.index'))

@@ -41,7 +41,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('employees', EmployeeController::class)
         ->parameters(['employees' => 'employee'])
-        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'admin');
+        ->middlewareFor(['index', 'create', 'store', 'edit', 'update', 'destroy'], 'admin');
     Route::get('/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
     Route::post('/leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
 
