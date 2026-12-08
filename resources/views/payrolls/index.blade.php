@@ -1,113 +1,103 @@
 @extends('layout')
 
-@section('title', 'Payroll Processing')
-
 @section('content')
-    <div class="page-heading">
-        <div>
-            <p class="eyebrow">Compensation &amp; Payslips</p>
-            <h1>Payroll Processing</h1>
-            <p class="page-description">Calculate employee pay, mark payments as paid, and open payslips.</p>
-        </div>
+<div class="container">
+    <div style="margin-bottom: 1.5rem;">
+        <p style="text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; color: #64748b; margin-bottom: 0.25rem;">
+            Compensation &amp; Payslips
+        </p>
+        <h1 style="margin: 0;">Payroll Processing</h1>
+        <p style="margin: 0.25rem 0 0; color: #64748b;">
+            Automatically calculate weekly employee pay from time logs (1.5× overtime over 40 hrs, 6% tax deduction), mark payments as paid, and open payslips.
+        </p>
     </div>
 
-    @if ($errors->any())
-        <div class="notice notice-error" role="alert">
-            <ul>
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
+    @if(session('success'))
+        <div class="alert alert-success" style="margin-bottom: 1rem;">{{ session('success') }}</div>
     @endif
 
-    @if (auth()->check() && auth()->user()->role === 'admin')
-        <section class="card" aria-label="Process payroll form">
-            <h2>Generate Payroll</h2>
-            <form action="{{ route('payrolls.store') }}" method="POST">
-                @csrf
+    @if(session('error'))
+        <div class="alert alert-danger" style="margin-bottom: 1rem;">{{ session('error') }}</div>
+    @endif
 
-                <div class="form-group">
-                    <label for="emp_id">Employee</label>
-                    <select id="emp_id" name="emp_id" required>
-                        <option value="">Select an employee</option>
-                        @foreach ($employees as $emp)
-                            <option value="{{ $emp->emp_id }}" {{ (string) old('emp_id') === (string) $emp->emp_id ? 'selected' : '' }}>
-                                {{ $emp->name }} (Base: ${{ number_format((float) ($emp->salary ?? 0), 2) }})
+    @if(auth()->user()->role === 'admin')
+        <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+            <form method="POST" action="{{ route('payrolls.generate-weekly') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem;">
+                @csrf
+                <div>
+                    <label for="batch_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
+                    <input type="date" name="week_start" id="batch_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+                </div>
+                <button type="submit" class="btn btn-primary">Run Weekly Payroll Now</button>
+            </form>
+
+            <form method="POST" action="{{ route('payrolls.store') }}" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                @csrf
+                <div>
+                    <label for="emp_id" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Employee</label>
+                    <select name="emp_id" id="emp_id" required style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 220px;">
+                        <option value="">-- Select an employee --</option>
+                        @foreach($employees as $employee)
+                            <option value="{{ $employee->emp_id }}">
+                                {{ $employee->name }} (${{ number_format((float) $employee->salary / 2080, 2) }}/hr)
                             </option>
                         @endforeach
                     </select>
                 </div>
-
-                <div class="form-group">
-                    <label for="base_salary">Base Salary Override (Optional)</label>
-                    <input id="base_salary" name="base_salary" type="number" step="0.01" min="0" value="{{ old('base_salary') }}">
+                <div>
+                    <label for="single_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
+                    <input type="date" name="single_week_start" id="single_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
                 </div>
-
-                <div class="form-group">
-                    <label for="overtime_hours">Overtime Hours</label>
-                    <input id="overtime_hours" name="overtime_hours" type="number" step="0.01" min="0" value="{{ old('overtime_hours', 0) }}">
-                </div>
-
-                <div class="form-group">
-                    <label for="overtime_rate">Overtime Hourly Rate</label>
-                    <input id="overtime_rate" name="overtime_rate" type="number" step="0.01" min="0" value="{{ old('overtime_rate', 0) }}">
-                </div>
-
-                <div class="form-group">
-                    <label for="deductions">Deductions</label>
-                    <input id="deductions" name="deductions" type="number" step="0.01" min="0" value="{{ old('deductions', 0) }}">
-                </div>
-
-                <button class="button button-primary" type="submit">Generate Payroll</button>
+                <button type="submit" class="btn btn-secondary">Calculate Single Employee</button>
             </form>
-        </section>
+        </div>
     @endif
 
-    <section class="card" aria-label="Payroll records">
-        <h2>Payroll Records</h2>
-        <div class="table-wrap">
-            <table>
+    <div class="card" style="padding: 1.25rem;">
+        <h2 style="margin-top: 0; font-size: 1.15rem;">Payroll Records</h2>
+        <div style="overflow-x: auto;">
+            <table class="table" style="width: 100%; border-collapse: collapse;">
                 <thead>
                     <tr>
-                        <th scope="col">ID</th>
-                        <th scope="col">Employee</th>
-                        <th scope="col">Base Salary</th>
-                        <th scope="col">Overtime</th>
-                        <th scope="col">Deductions</th>
-                        <th scope="col">Net Salary</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Actions</th>
+                        <th>ID</th>
+                        <th>Employee</th>
+                        <th>Base Pay</th>
+                        <th>Overtime</th>
+                        <th>Tax (6%)</th>
+                        <th>Net Salary</th>
+                        <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($payrolls as $payroll)
+                    @forelse($payrolls as $payroll)
                         <tr>
                             <td>#{{ $payroll->payroll_id }}</td>
-                            <td>{{ $payroll->employee?->name ?? ('Employee #' . $payroll->emp_id) }}</td>
+                            <td>{{ $payroll->employee->name ?? 'N/A' }}</td>
                             <td>${{ number_format((float) $payroll->base_salary, 2) }}</td>
-                            <td>${{ number_format((float) $payroll->overtime_pay, 2) }} ({{ $payroll->overtime_hours }} hrs)</td>
+                            <td>${{ number_format((float) $payroll->overtime_pay, 2) }} ({{ number_format((float) $payroll->overtime_hours, 2) }} hrs)</td>
                             <td>${{ number_format((float) $payroll->deductions, 2) }}</td>
                             <td><strong>${{ number_format((float) $payroll->net_salary, 2) }}</strong></td>
-                            <td><span class="badge">{{ ucfirst($payroll->payment_status) }}</span></td>
-                            <td>
-                                <a href="{{ route('payrolls.payslip', $payroll) }}">Payslip</a>
-                                @if (auth()->check() && auth()->user()->role === 'admin' && $payroll->payment_status !== 'paid')
-                                    <form action="{{ route('payrolls.pay', $payroll) }}" method="POST" style="display:inline;">
+                            <td>{{ ucfirst($payroll->payment_status) }}</td>
+                            <td style="display: flex; gap: 0.5rem;">
+                                @if(auth()->user()->role === 'admin' && $payroll->payment_status === 'pending')
+                                    <form method="POST" action="{{ route('payrolls.pay', $payroll) }}">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit">Mark Paid</button>
+                                        <button type="submit" class="btn btn-sm btn-success">Pay</button>
                                     </form>
                                 @endif
+                                <a href="{{ route('payrolls.payslip', $payroll) }}" class="btn btn-sm btn-outline-primary">Payslip</a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="empty-state">No payroll records found yet.</td>
+                            <td colspan="8" style="text-align: center; color: #64748b;">No payroll records found yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </section>
+    </div>
+</div>
 @endsection

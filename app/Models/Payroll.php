@@ -14,6 +14,7 @@ class Payroll extends Model
 
     protected $fillable = [
         'emp_id',
+        'week_start',
         'base_salary',
         'overtime_hours',
         'overtime_pay',
@@ -26,6 +27,7 @@ class Payroll extends Model
     protected function casts(): array
     {
         return [
+            'week_start' => 'date',
             'base_salary' => 'decimal:2',
             'overtime_hours' => 'decimal:2',
             'overtime_pay' => 'decimal:2',

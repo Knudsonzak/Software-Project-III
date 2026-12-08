@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\Payroll;
+use App\Models\TimeLog;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +15,10 @@ use Throwable;
 
 class PayrollController extends Controller
 {
+    public const STANDARD_WEEKLY_HOURS = 40.0;
+    public const OVERTIME_MULTIPLIER = 1.5;
+    public const TAX_RATE = 0.06; // 6% tax deduction
+
     public function index(): View
     {
         $employees = Employee::with(['department', 'designation'])->orderBy('name')->get();
@@ -30,51 +36,100 @@ class PayrollController extends Controller
     {
         $validated = $request->validate([
             'emp_id' => ['required', 'integer', 'exists:employees,emp_id'],
-            'base_salary' => ['nullable', 'numeric', 'min:0'],
-            'overtime_hours' => ['nullable', 'numeric', 'min:0'],
-            'overtime_rate' => ['nullable', 'numeric', 'min:0'],
-            'overtime_pay' => ['nullable', 'numeric', 'min:0'],
-            'deductions' => ['nullable', 'numeric', 'min:0'],
+            'week_start' => ['nullable', 'date'],
+            'single_week_start' => ['nullable', 'date'],
         ]);
 
         $employee = Employee::findOrFail($validated['emp_id']);
-
-        $baseSalary = isset($validated['base_salary'])
-            ? (float) $validated['base_salary']
-            : (float) ($employee->salary ?? 0);
-
-        $overtimeHours = (float) ($validated['overtime_hours'] ?? 0);
-        $deductions = (float) ($validated['deductions'] ?? 0);
-
-        if (isset($validated['overtime_pay'])) {
-            $overtimePay = (float) $validated['overtime_pay'];
-        } elseif (isset($validated['overtime_rate'])) {
-            $overtimePay = $overtimeHours * (float) $validated['overtime_rate'];
-        } else {
-            $overtimePay = 0.00;
-        }
-
-        $netSalary = max(0, round($baseSalary + $overtimePay - $deductions, 2));
+        $rawWeek = $validated['single_week_start'] ?? $validated['week_start'] ?? null;
+        $weekStart = $rawWeek
+            ? Carbon::parse($rawWeek)->startOfWeek(Carbon::MONDAY)
+            : now()->startOfWeek(Carbon::MONDAY);
 
         try {
-            Payroll::create([
-                'emp_id' => $employee->emp_id,
-                'base_salary' => round($baseSalary, 2),
-                'overtime_hours' => round($overtimeHours, 2),
-                'overtime_pay' => round($overtimePay, 2),
-                'deductions' => round($deductions, 2),
-                'net_salary' => $netSalary,
-                'payment_status' => 'pending',
-                'paid_at' => null,
-            ]);
+            $payroll = $this->createWeeklyPayrollForEmployee($employee, $weekStart);
         } catch (QueryException | Throwable $e) {
             return Redirect::back()
                 ->withInput()
                 ->with('error', 'Unable to process payroll record. Please try again.');
         }
 
+        if ($payroll === null) {
+            return Redirect::back()
+                ->with('error', "Payroll for {$employee->name} has already been generated for this week.");
+        }
+
         return Redirect::back()
-            ->with('success', 'Payroll record generated.');
+            ->with('success', "Weekly payroll calculated for {$employee->name}.");
+    }
+
+    public function generateWeekly(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'week_start' => ['nullable', 'date'],
+        ]);
+
+        $weekStart = $request->filled('week_start')
+            ? Carbon::parse($request->input('week_start'))->startOfWeek(Carbon::MONDAY)
+            : now()->startOfWeek(Carbon::MONDAY);
+
+        $employees = Employee::where('role', 'employee')->get();
+        $created = 0;
+
+        foreach ($employees as $employee) {
+            if ($this->createWeeklyPayrollForEmployee($employee, $weekStart) !== null) {
+                $created++;
+            }
+        }
+
+        return Redirect::back()
+            ->with('success', "Weekly payroll generated for {$created} employee(s).");
+    }
+
+    public function createWeeklyPayrollForEmployee(Employee $employee, Carbon $weekStart): ?Payroll
+    {
+        $start = $weekStart->copy()->startOfWeek(Carbon::MONDAY);
+        $end = $start->copy()->endOfWeek(Carbon::SUNDAY);
+        $weekStartDate = $start->toDateString();
+
+        $alreadyGenerated = Payroll::where('emp_id', $employee->emp_id)
+            ->where('week_start', $weekStartDate)
+            ->exists();
+
+        if ($alreadyGenerated) {
+            return null;
+        }
+
+        $weeklyTotals = TimeLog::weeklyHoursFor(
+            $employee->emp_id,
+            $start->copy()->startOfDay(),
+            $end->copy()->addSecond()
+        );
+        $totalHours = (float) ($weeklyTotals->get($start->toDateString()) ?? 0.0);
+
+        $annualSalary = (float) ($employee->salary ?? 0);
+        $hourlyRate = $annualSalary > 0 ? ($annualSalary / 2080) : 0.0;
+
+        $regularHours = min($totalHours, self::STANDARD_WEEKLY_HOURS);
+        $overtimeHours = max(0.0, $totalHours - self::STANDARD_WEEKLY_HOURS);
+
+        $basePay = round($regularHours * $hourlyRate, 2);
+        $overtimePay = round($overtimeHours * ($hourlyRate * self::OVERTIME_MULTIPLIER), 2);
+        $grossPay = round($basePay + $overtimePay, 2);
+        $deductions = round($grossPay * self::TAX_RATE, 2);
+        $netSalary = max(0.0, round($grossPay - $deductions, 2));
+
+        return Payroll::create([
+            'emp_id' => $employee->emp_id,
+            'week_start' => $weekStartDate,
+            'base_salary' => $basePay,
+            'overtime_hours' => round($overtimeHours, 2),
+            'overtime_pay' => $overtimePay,
+            'deductions' => $deductions,
+            'net_salary' => $netSalary,
+            'payment_status' => 'pending',
+            'paid_at' => null,
+        ]);
     }
 
     public function markPaid(Payroll $payroll): RedirectResponse
