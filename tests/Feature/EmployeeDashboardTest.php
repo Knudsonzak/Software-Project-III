@@ -12,6 +12,31 @@ class EmployeeDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_employee_navigation_is_consistent_across_dashboard_and_profile(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $links = [
+            route('dashboard'),
+            route('employees.show', $employee),
+            route('employees.index'),
+            route('timesheet'),
+            route('leaves.index'),
+            route('logout'),
+        ];
+
+        foreach ([route('dashboard'), route('employees.show', $employee)] as $url) {
+            $response = $this->actingAs($employee)->get($url)->assertOk()
+                ->assertSee('Employee workspace')
+                ->assertDontSee(route('admin.attendance.index'));
+            foreach ($links as $link) {
+                $response->assertSee($link);
+            }
+        }
+
+        $profile = $this->get(route('employees.show', $employee));
+        $this->assertMatchesRegularExpression('/class="employee-nav-item is-active" href="'.preg_quote(route('employees.show', $employee), '/').'"\s+aria-current="page"/', $profile->getContent());
+    }
+
     public function test_dashboard_shows_only_the_signed_in_employees_data(): void
     {
         Carbon::setTestNow('2026-11-20 12:00:00');

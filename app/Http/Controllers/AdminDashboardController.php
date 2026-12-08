@@ -48,11 +48,6 @@ class AdminDashboardController extends Controller
             'employeeCount' => $employeeCount,
             'present' => $present,
             'absent' => $absent,
-            'pendingLeaves' => DB::table('leave_forms')->where('status', 'pending')->count(),
-            'monthPayroll' => (float) DB::table('payrolls')
-                ->whereYear('created_at', $today->year)
-                ->whereMonth('created_at', $today->month)
-                ->sum('net_salary'),
             'attendanceTrend' => $attendanceTrend,
             'departments' => DB::table('employees')
                 ->leftJoin('departments', 'employees.department_id', '=', 'departments.department_id')

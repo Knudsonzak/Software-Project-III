@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
@@ -30,7 +32,7 @@ class EmployeeController extends Controller
     public function create(): View
     {
         return view('create', [
-            'employee' => new Employee(),
+            'employee' => new Employee,
             'departments' => Department::orderBy('department_name')->get(),
             'designations' => Designation::orderBy('designation_name')->get(),
         ]);
@@ -49,11 +51,28 @@ class EmployeeController extends Controller
             'salary' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             'designation_id' => ['nullable', 'integer', 'exists:designations,designation_id'],
+            'profile_picture' => $this->pictureRules(),
         ]);
 
+        $picturePath = null;
         try {
+            if ($request->hasFile('profile_picture')) {
+                $picturePath = $request->file('profile_picture')->store('profile_pictures', 'public');
+                if ($picturePath === false) {
+                    Log::error('Unable to store employee profile picture.');
+
+                    return Redirect::back()->withInput()->with('error', 'Unable to save the profile picture. Please try again.');
+                }
+                $data['profile_picture'] = $picturePath;
+            }
+
             Employee::create($data);
-        } catch (QueryException | Throwable $e) {
+        } catch (Throwable $e) {
+            report($e);
+            if ($picturePath !== null && $picturePath !== false) {
+                $this->deletePicture($picturePath);
+            }
+
             return Redirect::back()
                 ->withInput()
                 ->with('error', 'Unable to create employee record. Please verify your inputs and try again.');
@@ -111,35 +130,110 @@ class EmployeeController extends Controller
             'salary' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'department_id' => ['nullable', 'integer', 'exists:departments,department_id'],
             'designation_id' => ['nullable', 'integer', 'exists:designations,designation_id'],
+            'profile_picture' => $this->pictureRules(),
         ]);
 
         if (blank($data['password'] ?? null)) {
             unset($data['password']);
         }
 
-        try {
-            $employee->update($data);
-        } catch (QueryException | Throwable $e) {
-            return Redirect::back()
-                ->withInput()
-                ->with('error', 'Unable to update employee record. Please verify your inputs and try again.');
+        unset($data['profile_picture']);
+        $error = $this->updateEmployee($employee, $data, $request->file('profile_picture'));
+        if ($error) {
+            return Redirect::back()->withInput()->with('error', $error);
         }
 
         return Redirect::route('dashboard')
             ->with('success', 'Employee updated.');
     }
 
+    public function updateOwnPicture(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'employee', 403);
+
+        $request->validate([
+            'profile_picture' => $this->pictureRules('required'),
+        ]);
+
+        $employee = $request->user();
+        $error = $this->updateEmployee($employee, [], $request->file('profile_picture'));
+        if ($error) {
+            return Redirect::route('employees.show', $employee)->with('error', $error);
+        }
+
+        return Redirect::route('employees.show', $employee)->with('success', 'Profile picture updated.');
+    }
+
+    private function updateEmployee(Employee $employee, array $data, ?UploadedFile $picture): ?string
+    {
+        $oldPicture = $employee->profile_picture;
+        $picturePath = null;
+        try {
+            if ($picture) {
+                $picturePath = $picture->store('profile_pictures', 'public');
+                if ($picturePath === false) {
+                    Log::error('Unable to store employee profile picture.', ['employee_id' => $employee->emp_id]);
+
+                    return 'Unable to save the profile picture. Please try again.';
+                }
+                $data['profile_picture'] = $picturePath;
+            }
+
+            $employee->update($data);
+        } catch (Throwable $e) {
+            report($e);
+            if ($picturePath !== null && $picturePath !== false) {
+                $this->deletePicture($picturePath);
+            }
+
+            return 'Unable to update employee record. Please verify your inputs and try again.';
+        }
+
+        if ($picturePath !== null && $oldPicture && ! $this->deletePicture($oldPicture)) {
+            return 'Employee updated, but the previous profile picture could not be removed.';
+        }
+
+        return null;
+    }
+
+    private function pictureRules(string $presence = 'nullable'): array
+    {
+        return [$presence, 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'];
+    }
+
     public function destroy(Employee $employee): RedirectResponse
     {
+        $picturePath = $employee->profile_picture;
         try {
             $employee->delete();
-        } catch (QueryException | Throwable $e) {
+        } catch (Throwable $e) {
+            report($e);
+
             return Redirect::route('dashboard')
                 ->with('error', 'Unable to delete employee record because it may be referenced by other records.');
         }
 
+        if ($picturePath && ! $this->deletePicture($picturePath)) {
+            return Redirect::route('dashboard')->with('error', 'Employee deleted, but the profile picture could not be removed.');
+        }
+
         return Redirect::route('dashboard')
             ->with('success', 'Employee deleted.');
+    }
+
+    private function deletePicture(string $path): bool
+    {
+        try {
+            if (Storage::disk('public')->delete($path)) {
+                return true;
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        Log::error('Unable to delete employee profile picture.', ['path' => $path]);
+
+        return false;
     }
 
     private function normalizeNullableIds(Request $request): void

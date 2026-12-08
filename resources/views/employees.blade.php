@@ -9,7 +9,9 @@
             <h1>Employee Directory</h1>
             <p class="page-description">Manage all employee accounts in one place.</p>
         </div>
-        <a class="button button-primary" href="{{ url('/employees/create') }}"><span aria-hidden="true">+</span> Add employee</a>
+        @if (auth()->user()->role === 'admin')
+            <a class="button button-primary" href="{{ url('/employees/create') }}"><span aria-hidden="true">+</span> Add employee</a>
+        @endif
     </div>
 
     <section class="panel directory" aria-labelledby="directory-title">
@@ -35,7 +37,7 @@
                         <tr>
                             <td>
                                 <div class="employee-cell">
-                                    <span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($employee->name, 0, 1)) }}</span>
+                                    <img class="avatar" src="{{ $employee->profilePictureUrl() }}" alt="">
                                     <div>
                                         <a class="employee-name" href="{{ url('/employees/' . $employee->emp_id) }}">{{ $employee->name }}</a>
                                         <span class="secondary-text">{{ $employee->email }}</span>
@@ -47,12 +49,14 @@
                             <td class="table-action">
                                 <div class="action-buttons">
                                     <a href="{{ url('/employees/' . $employee->emp_id) }}">View</a>
+                                    @if (auth()->user()->role === 'admin')
                                     <a href="{{ url('/employees/' . $employee->emp_id . '/edit') }}">Edit</a>
                                     <form action="{{ url('/employees/' . $employee->emp_id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this employee?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit">Delete</button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -61,7 +65,9 @@
                             <td colspan="4" class="empty-state">
                                 <strong>No employees yet</strong>
                                 <span>Get started by adding your first employee account.</span>
-                                <a class="button button-outline" href="{{ url('/employees/create') }}">Add employee</a>
+                                @if (auth()->user()->role === 'admin')
+                                    <a class="button button-outline" href="{{ url('/employees/create') }}">Add employee</a>
+                                @endif
                             </td>
                         </tr>
                     @endforelse

@@ -1,13 +1,28 @@
-<aside class="employee-sidebar">
+@php
+    $isAdmin = auth()->user()->role === 'admin';
+    $isOwnProfile = ! $isAdmin && request()->routeIs('employees.show')
+        && (int) request()->route('employee')->emp_id === (int) auth()->id();
+    $isEmployeeDirectory = request()->is('employees*') && ! $isOwnProfile;
+@endphp
+<aside class="employee-sidebar {{ ! empty($layoutSidebar) ? 'col-md-3 col-lg-2 sidebar layout-sidebar' : '' }}">
     <a class="employee-brand" href="{{ route('dashboard') }}"><span class="employee-brand-mark" aria-hidden="true">✦</span> SmartHR</a>
     <div class="employee-identity">
-        <span class="employee-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
-        <span><small>Employee workspace</small><strong>{{ auth()->user()->name }}</strong></span>
+        <img class="employee-avatar" src="{{ auth()->user()->profilePictureUrl() }}" alt="">
+        <span><small>{{ $isAdmin ? 'Admin workspace' : 'Employee workspace' }}</small><strong>{{ auth()->user()->name }}</strong></span>
     </div>
     <nav class="employee-nav" aria-label="Employee navigation">
         <a class="employee-nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif><span aria-hidden="true">▦</span> Dashboard</a>
-        <a class="employee-nav-item {{ request()->routeIs('timesheet') ? 'is-active' : '' }}" href="{{ route('timesheet') }}" @if (request()->routeIs('timesheet')) aria-current="page" @endif><span aria-hidden="true">◷</span> Timesheets</a>
-        <a class="employee-nav-item {{ request()->is('leaves*') ? 'is-active' : '' }}" href="{{ route('leaves.index') }}" @if (request()->is('leaves*')) aria-current="page" @endif><span aria-hidden="true">◫</span> Leave requests</a>
+        @unless ($isAdmin)
+            <a class="employee-nav-item {{ $isOwnProfile ? 'is-active' : '' }}" href="{{ route('employees.show', auth()->user()) }}" @if ($isOwnProfile) aria-current="page" @endif><span aria-hidden="true">♙</span> My profile</a>
+        @endunless
+        <a class="employee-nav-item {{ $isEmployeeDirectory ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if ($isEmployeeDirectory) aria-current="page" @endif><span aria-hidden="true">♙</span> Employees</a>
+        @if ($isAdmin)
+            <a class="employee-nav-item {{ request()->is('admin/attendance*') ? 'is-active' : '' }}" href="{{ route('admin.attendance.index') }}" @if (request()->is('admin/attendance*')) aria-current="page" @endif><span aria-hidden="true">◷</span> Attendance</a>
+            <a class="employee-nav-item {{ request()->is('admin/leaves*') ? 'is-active' : '' }}" href="{{ route('admin.leaves.index') }}" @if (request()->is('admin/leaves*')) aria-current="page" @endif><span aria-hidden="true">◫</span> Leave requests</a>
+        @else
+            <a class="employee-nav-item {{ request()->routeIs('timesheet') ? 'is-active' : '' }}" href="{{ route('timesheet') }}" @if (request()->routeIs('timesheet')) aria-current="page" @endif><span aria-hidden="true">◷</span> Timesheets</a>
+            <a class="employee-nav-item {{ request()->is('leaves*') ? 'is-active' : '' }}" href="{{ route('leaves.index') }}" @if (request()->is('leaves*')) aria-current="page" @endif><span aria-hidden="true">◫</span> Leave requests</a>
+        @endif
         <span class="employee-nav-item is-disabled"><span aria-hidden="true">▤</span> Payroll</span>
         <form method="POST" action="{{ route('logout') }}">
             @csrf

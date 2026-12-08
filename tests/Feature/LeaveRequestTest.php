@@ -11,6 +11,26 @@ class LeaveRequestTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_leave_pages_use_the_shared_navigation_with_the_correct_active_link(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $admin = $this->employee('admin@example.com', 'admin');
+
+        foreach ([
+            [$employee, route('leaves.index')],
+            [$admin, route('admin.leaves.index')],
+        ] as [$user, $url]) {
+            $response = $this->actingAs($user)->get($url)->assertOk()
+                ->assertSee('class="employee-sidebar ', false)
+                ->assertDontSee('class="sidebar-nav"', false);
+
+            $this->assertMatchesRegularExpression(
+                '/class="employee-nav-item is-active" href="'.preg_quote($url, '/').'"\s+aria-current="page"/',
+                $response->getContent()
+            );
+        }
+    }
+
     public function test_employee_can_view_and_submit_a_leave_request_for_their_own_account(): void
     {
         $employee = $this->employee('employee@example.com');
@@ -98,7 +118,7 @@ class LeaveRequestTest extends TestCase
     private function employee(string $email, string $role = 'employee'): Employee
     {
         return Employee::create([
-            'name' => ucfirst($role) . ' User',
+            'name' => ucfirst($role).' User',
             'email' => $email,
             'password' => 'password123',
             'salary' => 50000,
