@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Payroll;
 use App\Models\TimeLog;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class EmployeePortalController extends Controller
 {
@@ -96,6 +99,35 @@ class EmployeePortalController extends Controller
             'activeHours' => $activeLog ? $this->hours($activeLog, $now) : 0,
             'pendingLeaves' => DB::table('leave_forms')->where('emp_id', $employeeId)->where('status', 'pending')->count(),
         ]);
+    }
+
+    public function myPayslips(Request $request): View
+    {
+        abort_unless($request->user()->role === 'employee', 403);
+
+        return view('employee-payslips', [
+            'payrolls' => Payroll::where('emp_id', $request->user()->emp_id)
+                ->orderByDesc('week_start')
+                ->orderByDesc('payroll_id')
+                ->get(),
+        ]);
+    }
+
+    public function downloadPayslip(Request $request, Payroll $payroll): Response
+    {
+        abort_unless($request->user()->role === 'employee', 403);
+        abort_unless((int) $payroll->emp_id === (int) $request->user()->emp_id, 404);
+        abort_unless($payroll->payment_status === 'paid', 404);
+
+        $payroll->load(['employee.department', 'employee.designation']);
+        $periodDate = $payroll->week_start ?? $payroll->created_at;
+        $filename = $periodDate
+            ? 'payslip-'.$periodDate->format('Y-m-d').'.pdf'
+            : "payslip-{$payroll->payroll_id}.pdf";
+
+        return Pdf::loadView('payrolls.pdf', ['payroll' => $payroll])
+            ->setPaper('a4')
+            ->download($filename);
     }
 
     private function hours(object $log, Carbon $now): float

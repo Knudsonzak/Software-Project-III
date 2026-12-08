@@ -8,7 +8,7 @@
         <a class="employee-nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif><span aria-hidden="true">▦</span> Dashboard</a>
         <a class="employee-nav-item {{ request()->routeIs('timesheet') ? 'is-active' : '' }}" href="{{ route('timesheet') }}" @if (request()->routeIs('timesheet')) aria-current="page" @endif><span aria-hidden="true">◷</span> Timesheets</a>
         <a class="employee-nav-item {{ request()->is('leaves*') ? 'is-active' : '' }}" href="{{ route('leaves.index') }}" @if (request()->is('leaves*')) aria-current="page" @endif><span aria-hidden="true">◫</span> Leave requests</a>
-        <span class="employee-nav-item is-disabled"><span aria-hidden="true">▤</span> Payroll</span>
+        <a class="employee-nav-item {{ request()->routeIs('my-payslips.*') ? 'is-active' : '' }}" href="{{ route('my-payslips.index') }}" @if (request()->routeIs('my-payslips.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> My Payslips</a>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button class="employee-nav-item employee-logout" type="submit"><span aria-hidden="true">↪</span> Log out</button>

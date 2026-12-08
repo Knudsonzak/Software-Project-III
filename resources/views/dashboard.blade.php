@@ -49,7 +49,7 @@
             <div class="stat">
                 <div class="hint">Net payroll this month</div>
                 <div class="num">${{ number_format($monthPayroll, 2) }}</div>
-                <div class="hint">Payroll records created this month</div>
+                <div class="hint">Payroll marked paid this month</div>
             </div>
         </div>
     </div>
@@ -72,7 +72,7 @@
     <div class="row g-4">
         <div class="col-xl-7">
             <section class="panel">
-                <h2>Net payroll entries &middot; last 6 months</h2>
+                <h2>Net payroll paid &middot; last 6 months</h2>
                 <div class="chart-wrap"><canvas id="payrollChart" aria-label="Net payroll over the last six months" role="img"></canvas></div>
             </section>
         </div>

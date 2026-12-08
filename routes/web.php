@@ -1,14 +1,14 @@
 <?php
 
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminLeaveController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeePortalController;
-use App\Http\Controllers\TimeLogController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AdminLeaveController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\TimeLogController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('login');
@@ -21,14 +21,30 @@ Route::middleware('auth')->group(function () {
     Route::post('/clock-in', [TimeLogController::class, 'clockIn'])->name('clock-in');
     Route::post('/clock-out', [TimeLogController::class, 'clockOut'])->name('clock-out');
     Route::get('/timesheet', [EmployeePortalController::class, 'timesheet'])->name('timesheet');
-    Route::get('/admin/leaves', [AdminLeaveController::class, 'index'])->name('admin.leaves.index');
-    Route::patch('/admin/leaves/{leaveForm}/approve', [AdminLeaveController::class, 'approve'])->name('admin.leaves.approve');
-    Route::patch('/admin/leaves/{leaveForm}/reject', [AdminLeaveController::class, 'reject'])->name('admin.leaves.reject');
-    Route::patch('/admin/leaves/{leaveForm}/status', [AdminLeaveController::class, 'updateStatus'])->name('admin.leaves.status');
-
     Route::middleware('admin')->group(function () {
+        Route::get('/admin/leaves', [AdminLeaveController::class, 'index'])->name('admin.leaves.index');
+        Route::patch('/admin/leaves/{leaveForm}/approve', [AdminLeaveController::class, 'approve'])->name('admin.leaves.approve');
+        Route::patch('/admin/leaves/{leaveForm}/reject', [AdminLeaveController::class, 'reject'])->name('admin.leaves.reject');
+        Route::patch('/admin/leaves/{leaveForm}/status', [AdminLeaveController::class, 'updateStatus'])->name('admin.leaves.status');
         Route::get('/admin/attendance', [TimeLogController::class, 'index'])->name('admin.attendance.index');
+
+        Route::resource('employees', EmployeeController::class)
+            ->except(['show'])
+            ->parameters(['employees' => 'employee']);
+
+        Route::get('/payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
+        Route::get('/payrolls/{payroll}/payslip', [PayrollController::class, 'payslip'])->name('payrolls.payslip');
+        Route::post('/payrolls', [PayrollController::class, 'store'])->name('payrolls.store');
+        Route::post('/payrolls/generate-weekly', [PayrollController::class, 'generateWeekly'])->name('payrolls.generate-weekly');
+        Route::patch('/payrolls/{payroll}/pay', [PayrollController::class, 'markPaid'])->name('payrolls.pay');
     });
+
+    Route::resource('employees', EmployeeController::class)
+        ->only(['show'])
+        ->parameters(['employees' => 'employee']);
+
+    Route::get('/my-payslips', [EmployeePortalController::class, 'myPayslips'])->name('my-payslips.index');
+    Route::get('/my-payslips/{payroll}/download', [EmployeePortalController::class, 'downloadPayslip'])->name('my-payslips.download');
 
     Route::get('/dashboard', function () {
         return auth()->user()->role === 'admin'
@@ -36,18 +52,7 @@ Route::middleware('auth')->group(function () {
             : app(EmployeePortalController::class)->index(request());
     })->name('dashboard');
 
-    Route::resource('employees', EmployeeController::class)
-        ->parameters(['employees' => 'employee']);
     Route::get('/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
     Route::post('/leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
-
-Route::get('/payrolls', [PayrollController::class, 'index'])->name('payrolls.index');
-Route::get('/payrolls/{payroll}/payslip', [PayrollController::class, 'payslip'])->name('payrolls.payslip');
-
-Route::middleware('admin')->group(function () {
-    Route::post('/payrolls', [PayrollController::class, 'store'])->name('payrolls.store');
-    Route::post('/payrolls/generate-weekly', [PayrollController::class, 'generateWeekly'])->name('payrolls.generate-weekly');
-    Route::patch('/payrolls/{payroll}/pay', [PayrollController::class, 'markPaid'])->name('payrolls.pay');
-});
 
 });
