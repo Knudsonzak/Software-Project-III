@@ -68,7 +68,11 @@ DB_PASSWORD=your_password
 ### 4. Run Migrations
 ```bash
 php artisan migrate
+php artisan storage:link
 ```
+
+On each deployment host, verify that `public/storage` links to `storage/app/public` and that the web server can read it and write profile pictures. Employee images are stored under `storage/app/public/profile_pictures`; only their relative paths are stored in the database.
+Employees can open My profile from the employee sidebar and upload or drag a picture into the upload box. Only their own picture can be changed this way.
 
 ### 5. Build Assets
 ```bash

@@ -32,10 +32,6 @@
 .attendance-pagination .page-link { color: #534acb; }
 .attendance-pagination .active .page-link { border-color: var(--accent); background: var(--accent); color: #fff; }
 
-@media (min-width: 1200px) {
-    .admin-metrics > [class*="col-xl-"] { flex: 0 0 20%; width: 20%; }
-}
-
 @media (max-width: 767.98px) {
     .attendance-filter-panel, .attendance-table-panel { padding: 18px; }
     .attendance-summary-card { min-height: 115px; }

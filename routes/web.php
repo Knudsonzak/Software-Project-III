@@ -20,6 +20,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/clock-in', [TimeLogController::class, 'clockIn'])->name('clock-in');
     Route::post('/clock-out', [TimeLogController::class, 'clockOut'])->name('clock-out');
+    Route::post('/profile/picture', [EmployeeController::class, 'updateOwnPicture'])->name('profile.picture.update');
     Route::get('/timesheet', [EmployeePortalController::class, 'timesheet'])->name('timesheet');
     Route::get('/admin/leaves', [AdminLeaveController::class, 'index'])->name('admin.leaves.index');
     Route::patch('/admin/leaves/{leaveForm}/approve', [AdminLeaveController::class, 'approve'])->name('admin.leaves.approve');
@@ -39,7 +40,8 @@ Route::middleware('auth')->group(function () {
     })->name('dashboard');
 
     Route::resource('employees', EmployeeController::class)
-        ->parameters(['employees' => 'employee']);
+        ->parameters(['employees' => 'employee'])
+        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'admin');
     Route::get('/leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
     Route::post('/leaves', [LeaveRequestController::class, 'store'])->name('leaves.store');
 

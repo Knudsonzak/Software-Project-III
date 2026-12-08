@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 
 class Employee extends Authenticatable
@@ -21,6 +22,7 @@ class Employee extends Authenticatable
         'role',
         'password',
         'salary',
+        'profile_picture',
         'department_id',
         'designation_id',
     ];
@@ -49,5 +51,12 @@ class Employee extends Authenticatable
     public function timeLogs(): HasMany
     {
         return $this->hasMany(TimeLog::class, 'emp_id', 'emp_id');
+    }
+
+    public function profilePictureUrl(): string
+    {
+        return $this->profile_picture
+            ? Storage::disk('public')->url($this->profile_picture)
+            : asset('images/default-avatar.svg');
     }
 }

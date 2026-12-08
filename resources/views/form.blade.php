@@ -10,6 +10,12 @@
         <div class="section-title"><h2 id="account-information">Account information</h2><p>Enter the employee's personal and login details.</p></div>
         <div class="form-grid">
             <div class="field">
+                <label for="profile_picture">Profile picture <span class="optional">Optional</span></label>
+                <input id="profile_picture" name="profile_picture" type="file" accept="image/*" @error('profile_picture') aria-invalid="true" aria-describedby="profile-picture-error" @enderror>
+                <span class="field-hint">JPEG, PNG or WebP, up to 2 MB. {{ $editing ? 'Leave empty to keep the current picture.' : '' }}</span>
+                @error('profile_picture') <span class="field-error" id="profile-picture-error">{{ $message }}</span> @enderror
+            </div>
+            <div class="field">
                 <label for="name">Full name <span aria-hidden="true">*</span></label>
                 <input id="name" name="name" type="text" value="{{ old('name', $employee->name ?? '') }}" maxlength="255" autocomplete="name" required @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
                 @error('name') <span class="field-error" id="name-error">{{ $message }}</span> @enderror
