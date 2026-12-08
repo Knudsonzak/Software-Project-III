@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\TimeLog;
 use App\Models\Shift;
+use App\Models\TimeLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +40,7 @@ class EmployeePortalController extends Controller
             'weeklyHours' => TimeLog::weeklyHoursFor($employeeId, $calendarStart, $calendarEnd),
         ]);
     }
-    
+
     public function index(Request $request): View
     {
         abort_unless($request->user()->role === 'employee', 403);
@@ -92,6 +92,42 @@ class EmployeePortalController extends Controller
             ->whereNull('clock_out')
             ->orderByDesc('clock_in')
             ->first();
+        $shiftSchedules = Shift::query()
+            ->with('days')
+            ->whereHas('employees', fn ($query) => $query->where('employees.emp_id', $employeeId))
+            ->get();
+        $upcomingShifts = collect();
+
+        for ($daysAhead = 0; $daysAhead < 31 && $upcomingShifts->count() < 7; $daysAhead++) {
+            $workDate = $now->copy()->startOfDay()->addDays($daysAhead);
+
+            foreach ($shiftSchedules as $shift) {
+                if ($shift->effective_from !== null && $workDate->lt($shift->effective_from->copy()->startOfDay())) {
+                    continue;
+                }
+
+                if ($shift->effective_until !== null && $workDate->gt($shift->effective_until->copy()->startOfDay())) {
+                    continue;
+                }
+
+                $shiftDay = $shift->days->firstWhere('day_of_week', $workDate->dayOfWeekIso);
+
+                if ($shiftDay === null) {
+                    continue;
+                }
+
+                $start = Carbon::parse($shiftDay->expected_start);
+                $end = Carbon::parse($shiftDay->expected_end);
+
+                $upcomingShifts->push((object) [
+                    'name' => $shift->name,
+                    'work_date' => $workDate->copy(),
+                    'expected_start' => $start,
+                    'expected_end' => $end,
+                    'ends_next_day' => $end->format('H:i') < $start->format('H:i'),
+                ]);
+            }
+        }
 
         return view('employee-dashboard', [
             'monthHours' => $monthHours,
@@ -100,15 +136,8 @@ class EmployeePortalController extends Controller
             'leaves' => $leaves,
             'activeLog' => $activeLog,
             'activeHours' => $activeLog ? $activeLog->workedHours($now) : 0,
-            'upcomingShifts' => Shift::query()
-                ->where('emp_id', $employeeId)
-                ->whereDate('work_date', '>=', $now->toDateString())
-                ->orderBy('work_date')
-                ->orderBy('expected_start')
-                ->limit(7)
-                ->get(),
+            'upcomingShifts' => $upcomingShifts,
             'pendingLeaves' => DB::table('leave_forms')->where('emp_id', $employeeId)->where('status', 'pending')->count(),
         ]);
     }
-
 }

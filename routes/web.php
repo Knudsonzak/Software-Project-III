@@ -29,6 +29,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('admin')->group(function () {
         Route::get('/admin/attendance', [TimeLogController::class, 'index'])->name('admin.attendance.index');
+        Route::get('/admin/shifts/{shift}/delete', [ShiftController::class, 'confirmDelete'])->name('admin.shifts.confirm-delete');
         Route::resource('admin/shifts', ShiftController::class)
             ->except('show')
             ->parameters(['shifts' => 'shift'])

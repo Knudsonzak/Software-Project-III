@@ -3,10 +3,13 @@
 @section('title', 'Edit Shift')
 
 @section('content')
-    <div class="page-heading">
-        <p class="eyebrow">Administration</p>
-        <h1>Edit Shift</h1>
-        <p class="page-description">Update the employee or hours for this scheduled shift.</p>
+    <div class="page-heading shift-page-heading shift-edit-page-heading">
+        <div>
+            <p class="eyebrow">Administration</p>
+            <h1>Edit shift</h1>
+            <p class="page-description">Update the name, employees, or weekly schedule.</p>
+        </div>
+        <a class="button button-outline" href="{{ route('admin.shifts.index') }}">Back to shifts</a>
     </div>
 
     @include('admin.shifts.form', ['editing' => true])

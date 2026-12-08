@@ -3,28 +3,37 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Shift extends Model
 {
     protected $primaryKey = 'shift_id';
 
     protected $fillable = [
-        'emp_id',
-        'work_date',
-        'expected_start',
-        'expected_end',
+        'name',
+        'effective_from',
+        'effective_until',
     ];
 
     protected function casts(): array
     {
         return [
-            'work_date' => 'date',
+            'effective_from' => 'date',
+            'effective_until' => 'date',
         ];
     }
 
-    public function employee(): BelongsTo
+    public function employees(): BelongsToMany
     {
-        return $this->belongsTo(Employee::class, 'emp_id', 'emp_id');
+        return $this->belongsToMany(Employee::class, 'employee_shifts', 'shift_id', 'emp_id', 'shift_id', 'emp_id')
+            ->withPivot('employee_shift_id')
+            ->withTimestamps();
+    }
+
+    public function days(): HasMany
+    {
+        return $this->hasMany(ShiftDay::class, 'shift_id', 'shift_id')
+            ->orderBy('day_of_week');
     }
 }

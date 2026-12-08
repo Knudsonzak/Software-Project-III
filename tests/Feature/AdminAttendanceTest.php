@@ -60,6 +60,33 @@ class AdminAttendanceTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_admin_attendance_displays_late_and_on_time_badges(): void
+    {
+        Carbon::setTestNow('2026-11-24 12:00:00');
+        $admin = $this->employee('admin@example.com', 'admin');
+        $alice = $this->employee('alice@example.com', 'employee', 'Alice Employee');
+        $bob = $this->employee('bob@example.com', 'employee', 'Bob Employee');
+
+        $lateLogId = $this->insertLog($alice, '2026-11-24 09:07:00', '2026-11-24 17:00:00', 0, 7.88);
+        $onTimeLogId = $this->insertLog($bob, '2026-11-24 09:05:00', '2026-11-24 17:00:00', 0, 7.92);
+        DB::table('time_logs')->where('id', $lateLogId)->update([
+            'attendance_status' => 'late',
+            'minutes_late' => 7,
+        ]);
+        DB::table('time_logs')->where('id', $onTimeLogId)->update([
+            'attendance_status' => 'on_time',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index'))
+            ->assertOk()
+            ->assertSee('Late')
+            ->assertSee('7 min')
+            ->assertSee('On Time');
+
+        Carbon::setTestNow();
+    }
+
     public function test_admin_can_filter_and_sort_attendance_by_department(): void
     {
         Carbon::setTestNow('2026-11-24 12:00:00');
@@ -78,7 +105,7 @@ class AdminAttendanceTest extends TestCase
             ->assertSee('Engineering')
             ->assertSee('engineering@example.com')
             ->assertDontSee('accounting@example.com')
-            ->assertSee('value="' . $engineeringId . '" selected', false);
+            ->assertSee('value="'.$engineeringId.'" selected', false);
 
         $this->actingAs($admin)
             ->get(route('admin.attendance.index', ['department_sort' => 'asc']))
@@ -148,7 +175,7 @@ class AdminAttendanceTest extends TestCase
     private function employee(string $email, string $role = 'employee', ?string $name = null, ?int $departmentId = null): Employee
     {
         return Employee::create([
-            'name' => $name ?? ucfirst($role) . ' User',
+            'name' => $name ?? ucfirst($role).' User',
             'email' => $email,
             'password' => 'password123',
             'salary' => 50000,
@@ -166,9 +193,9 @@ class AdminAttendanceTest extends TestCase
         ], 'department_id');
     }
 
-    private function insertLog(Employee $employee, string $clockIn, ?string $clockOut, int $breakMinutes, ?float $hours): void
+    private function insertLog(Employee $employee, string $clockIn, ?string $clockOut, int $breakMinutes, ?float $hours): int
     {
-        DB::table('time_logs')->insert([
+        return DB::table('time_logs')->insertGetId([
             'emp_id' => $employee->emp_id,
             'clock_in' => $clockIn,
             'clock_out' => $clockOut,

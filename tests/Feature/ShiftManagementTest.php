@@ -12,80 +12,175 @@ class ShiftManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_create_update_and_delete_a_shift(): void
+    public function test_admin_can_create_edit_and_delete_a_weekly_shift(): void
     {
         $admin = $this->employee('admin@example.com', 'admin');
         $employee = $this->employee('employee@example.com');
+        $secondEmployee = $this->employee('second@example.com');
 
         $this->actingAs($admin)
-            ->post(route('admin.shifts.store'), [
-                'emp_id' => $employee->emp_id,
-                'work_date' => '2026-12-10',
-                'expected_start' => '09:00',
-                'expected_end' => '17:00',
-            ])
+            ->get(route('admin.shifts.create'))
+            ->assertOk()
+            ->assertSee('Create a shift')
+            ->assertSee('Monday')
+            ->assertSee('Sunday')
+            ->assertSee('Create shift');
+
+        $this->actingAs($admin)
+            ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id, $secondEmployee->emp_id], [
+                1 => ['enabled' => '1', 'start' => '09:00 AM', 'end' => '05:00 PM'],
+                3 => ['enabled' => '1', 'start' => '10:00 AM', 'end' => '06:00 PM'],
+            ]))
             ->assertRedirect(route('admin.shifts.index'));
 
         $shiftId = DB::table('shifts')->value('shift_id');
-        $createdShift = DB::table('shifts')->where('shift_id', $shiftId)->first();
-        $this->assertSame($employee->emp_id, $createdShift->emp_id);
-        $this->assertSame('2026-12-10', Carbon::parse($createdShift->work_date)->toDateString());
-        $this->assertSame('09:00', substr($createdShift->expected_start, 0, 5));
-        $this->assertSame('17:00', substr($createdShift->expected_end, 0, 5));
+        $this->assertDatabaseHas('shifts', [
+            'shift_id' => $shiftId,
+            'name' => 'First shift',
+        ]);
+        $this->assertDatabaseHas('employee_shifts', ['shift_id' => $shiftId, 'emp_id' => $employee->emp_id]);
+        $this->assertDatabaseHas('employee_shifts', ['shift_id' => $shiftId, 'emp_id' => $secondEmployee->emp_id]);
+        $this->assertDatabaseHas('shift_days', [
+            'shift_id' => $shiftId,
+            'day_of_week' => 1,
+            'expected_start' => '09:00:00',
+            'expected_end' => '17:00:00',
+        ]);
+        $this->assertDatabaseHas('shift_days', [
+            'shift_id' => $shiftId,
+            'day_of_week' => 3,
+            'expected_start' => '10:00:00',
+            'expected_end' => '18:00:00',
+        ]);
 
         $this->actingAs($admin)
             ->get(route('admin.shifts.index'))
             ->assertOk()
-            ->assertSee('Admin Schedule')
-            ->assertSee('Test Employee');
+            ->assertSee('First shift')
+            ->assertSee('Test Employee')
+            ->assertSee('Monday')
+            ->assertSee('09:00 AM');
 
         $this->actingAs($admin)
-            ->put(route('admin.shifts.update', $shiftId), [
-                'emp_id' => $employee->emp_id,
-                'work_date' => '2026-12-11',
-                'expected_start' => '10:00',
-                'expected_end' => '18:00',
-            ])
+            ->get(route('admin.shifts.edit', $shiftId))
+            ->assertOk()
+            ->assertSee('value="09:00 AM"', false)
+            ->assertSee('Delete shift');
+
+        $this->actingAs($admin)
+            ->get(route('admin.shifts.confirm-delete', $shiftId))
+            ->assertOk()
+            ->assertSee('Delete shift')
+            ->assertSee('Monday')
+            ->assertSee('First shift');
+
+        $this->actingAs($admin)
+            ->put(route('admin.shifts.update', $shiftId), $this->schedule([$secondEmployee->emp_id], [
+                5 => ['enabled' => '1', 'start' => '08:30 AM', 'end' => '04:30 PM'],
+            ], 'Second shift'))
             ->assertRedirect(route('admin.shifts.index'));
 
-        $updatedShift = DB::table('shifts')->where('shift_id', $shiftId)->first();
-        $this->assertSame('2026-12-11', Carbon::parse($updatedShift->work_date)->toDateString());
+        $this->assertDatabaseHas('shifts', ['shift_id' => $shiftId, 'name' => 'Second shift']);
+        $this->assertDatabaseCount('employee_shifts', 1);
+        $this->assertDatabaseHas('employee_shifts', ['shift_id' => $shiftId, 'emp_id' => $secondEmployee->emp_id]);
+        $this->assertDatabaseMissing('employee_shifts', ['shift_id' => $shiftId, 'emp_id' => $employee->emp_id]);
+        $this->assertDatabaseCount('shift_days', 1);
+        $this->assertDatabaseHas('shift_days', [
+            'shift_id' => $shiftId,
+            'day_of_week' => 5,
+            'expected_start' => '08:30:00',
+            'expected_end' => '16:30:00',
+        ]);
 
         $this->actingAs($admin)
             ->delete(route('admin.shifts.destroy', $shiftId))
             ->assertRedirect(route('admin.shifts.index'));
 
         $this->assertDatabaseMissing('shifts', ['shift_id' => $shiftId]);
+        $this->assertDatabaseCount('shift_days', 0);
     }
 
-    public function test_employee_is_denied_shift_management_routes(): void
+    public function test_regular_employee_is_denied_shift_management_routes(): void
     {
         $employee = $this->employee('employee@example.com');
+        $shiftId = $this->createShift($employee, [
+            1 => ['start' => '09:00:00', 'end' => '17:00:00'],
+        ]);
 
         $this->actingAs($employee)
             ->get(route('admin.shifts.index'))
             ->assertForbidden();
 
         $this->actingAs($employee)
-            ->post(route('admin.shifts.store'), [
-                'emp_id' => $employee->emp_id,
-                'work_date' => '2026-12-10',
-                'expected_start' => '09:00',
-                'expected_end' => '17:00',
-            ])
+            ->get(route('admin.shifts.create'))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
+            ->get(route('admin.shifts.edit', $shiftId))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
+            ->get(route('admin.shifts.confirm-delete', $shiftId))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
+            ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id], [
+                1 => ['enabled' => '1', 'start' => '09:00 AM', 'end' => '05:00 PM'],
+            ]))
+            ->assertForbidden();
+
+        $this->actingAs($employee)
+            ->delete(route('admin.shifts.destroy', $shiftId))
             ->assertForbidden();
     }
 
-    public function test_clock_in_uses_scheduled_shift_grace_period_and_marks_unscheduled_punches(): void
+    public function test_shift_times_are_validated_and_overnight_times_are_accepted(): void
+    {
+        $admin = $this->employee('admin@example.com', 'admin');
+        $employee = $this->employee('employee@example.com');
+
+        $this->actingAs($admin)
+            ->from(route('admin.shifts.create'))
+            ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id], [
+                1 => ['enabled' => '1', 'start' => '10:00 PM', 'end' => '10:00 PM'],
+            ]))
+            ->assertRedirect(route('admin.shifts.create'))
+            ->assertSessionHasErrors('days.1.end');
+
+        $this->actingAs($admin)
+            ->from(route('admin.shifts.create'))
+            ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id], [
+                1 => ['enabled' => '1', 'start' => '10:00 PM', 'end' => ''],
+            ]))
+            ->assertRedirect(route('admin.shifts.create'))
+            ->assertSessionHasErrors('days.1.end');
+
+        $this->actingAs($admin)
+            ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id], [
+                6 => ['enabled' => '1', 'start' => '10:15 PM', 'end' => '06:30 AM'],
+            ]))
+            ->assertRedirect(route('admin.shifts.index'));
+
+        $shiftId = DB::table('shifts')->value('shift_id');
+        $this->assertDatabaseHas('shift_days', [
+            'shift_id' => $shiftId,
+            'day_of_week' => 6,
+            'expected_start' => '22:15:00',
+            'expected_end' => '06:30:00',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.shifts.index'))
+            ->assertOk()
+            ->assertSee('Ends next day');
+    }
+
+    public function test_clock_in_uses_weekday_schedule_and_grace_period(): void
     {
         $employee = $this->employee('employee@example.com');
-        DB::table('shifts')->insert([
-            'emp_id' => $employee->emp_id,
-            'work_date' => '2026-12-10',
-            'expected_start' => '09:00:00',
-            'expected_end' => '17:00:00',
-            'created_at' => now(),
-            'updated_at' => now(),
+        $shiftId = $this->createShift($employee, [
+            4 => ['start' => '09:00:00', 'end' => '17:00:00'],
+            6 => ['start' => '09:00:00', 'end' => '17:00:00'],
         ]);
 
         $this->travelTo(Carbon::parse('2026-12-10 09:05:00'));
@@ -108,14 +203,6 @@ class ShiftManagementTest extends TestCase
         ]);
 
         $this->actingAs($employee)->post(route('clock-out'))->assertRedirect(route('dashboard'));
-        DB::table('shifts')->insert([
-            'emp_id' => $employee->emp_id,
-            'work_date' => '2026-12-12',
-            'expected_start' => '09:00:00',
-            'expected_end' => '17:00:00',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
         $this->travelTo(Carbon::parse('2026-12-12 09:07:00'));
         $this->actingAs($employee)->post(route('clock-in'))->assertRedirect(route('dashboard'));
         $this->assertDatabaseHas('time_logs', [
@@ -124,59 +211,71 @@ class ShiftManagementTest extends TestCase
             'attendance_status' => 'late',
             'minutes_late' => 7,
         ]);
+
+        $this->assertDatabaseHas('shifts', ['shift_id' => $shiftId]);
     }
 
-    public function test_schedule_is_visible_to_its_employee_and_attendance_labels_are_rendered(): void
+    public function test_employee_dashboard_shows_upcoming_weekly_shift_and_overnight_end(): void
     {
         $employee = $this->employee('employee@example.com');
-        DB::table('shifts')->insert([
-            'emp_id' => $employee->emp_id,
-            'work_date' => today()->addDay()->toDateString(),
-            'expected_start' => '09:00:00',
-            'expected_end' => '17:00:00',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $this->createShift($employee, [
+            1 => ['start' => '22:00:00', 'end' => '06:00:00'],
+        ], 'Night shift');
+        $this->travelTo(Carbon::parse('2026-12-07 12:00:00'));
 
         $this->actingAs($employee)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('My Schedule')
-            ->assertSee('9:00 AM')
-            ->assertSee('5:00 PM');
+            ->assertSee('Night shift')
+            ->assertSee('10:00 PM')
+            ->assertSee('06:00 AM')
+            ->assertSee('Ends next day');
     }
 
-    public function test_late_status_and_minutes_are_visible_in_attendance_and_timesheet(): void
+    private function schedule(array $employeeIds, array $days, string $name = 'First shift'): array
     {
-        $admin = $this->employee('admin@example.com', 'admin');
-        $employee = $this->employee('employee@example.com');
-        DB::table('time_logs')->insert([
-            'emp_id' => $employee->emp_id,
-            'clock_in' => '2026-12-10 09:07:00',
-            'status' => 'pending',
-            'attendance_status' => 'late',
-            'minutes_late' => 7,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        return [
+            'name' => $name,
+            'employee_ids' => $employeeIds,
+            'days' => $days,
+        ];
+    }
 
-        $this->actingAs($admin)
-            ->get(route('admin.attendance.index', ['start_date' => '2026-12-10', 'end_date' => '2026-12-10']))
-            ->assertOk()
-            ->assertSee('Late')
-            ->assertSee('7 min');
+    private function createShift(Employee $employee, array $days, string $name = 'Test shift'): int
+    {
+        return DB::transaction(function () use ($employee, $days, $name): int {
+            $shiftId = DB::table('shifts')->insertGetId([
+                'name' => $name,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], 'shift_id');
+            DB::table('employee_shifts')->insert([
+                'emp_id' => $employee->emp_id,
+                'shift_id' => $shiftId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
 
-        $this->actingAs($employee)
-            ->get(route('timesheet', ['month' => '2026-12']))
-            ->assertOk()
-            ->assertSee('Late')
-            ->assertSee('7 min');
+            foreach ($days as $dayOfWeek => $times) {
+                DB::table('shift_days')->insert([
+                    'shift_id' => $shiftId,
+                    'day_of_week' => $dayOfWeek,
+                    'expected_start' => $times['start'],
+                    'expected_end' => $times['end'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return $shiftId;
+        });
     }
 
     private function employee(string $email, string $role = 'employee'): Employee
     {
         return Employee::create([
-            'name' => 'Test '.ucfirst($role),
+            'name' => 'Test Employee',
             'email' => $email,
             'password' => 'password123',
             'salary' => 50000,

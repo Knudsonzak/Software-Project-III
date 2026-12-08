@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Shift;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -139,15 +140,26 @@ class TimeLogController extends Controller
             }
 
             $clockIn = now();
-            $shift = $employee->shifts()
-                ->whereDate('work_date', $clockIn->toDateString())
-                ->orderBy('expected_start')
+            $shift = Shift::query()
+                ->with('days')
+                ->whereHas('employees', fn ($query) => $query->where('employees.emp_id', $employee->emp_id))
+                ->where(function ($query) use ($clockIn): void {
+                    $query->whereNull('effective_from')
+                        ->orWhereDate('effective_from', '<=', $clockIn->toDateString());
+                })
+                ->where(function ($query) use ($clockIn): void {
+                    $query->whereNull('effective_until')
+                        ->orWhereDate('effective_until', '>=', $clockIn->toDateString());
+                })
+                ->whereHas('days', fn ($query) => $query->where('day_of_week', $clockIn->dayOfWeekIso))
+                ->orderByDesc('effective_from')
                 ->first();
             $attendanceStatus = 'unscheduled';
             $minutesLate = 0;
 
             if ($shift !== null) {
-                $expectedStart = Carbon::parse($shift->work_date->toDateString().' '.$shift->expected_start);
+                $shiftDay = $shift->days->firstWhere('day_of_week', $clockIn->dayOfWeekIso);
+                $expectedStart = Carbon::parse($clockIn->toDateString().' '.$shiftDay->expected_start);
                 $graceDeadline = $expectedStart->copy()->addMinutes(5);
 
                 if ($clockIn->gt($graceDeadline)) {

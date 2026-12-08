@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
@@ -51,8 +52,10 @@ class Employee extends Authenticatable
         return $this->hasMany(TimeLog::class, 'emp_id', 'emp_id');
     }
 
-    public function shifts(): HasMany
+    public function shifts(): BelongsToMany
     {
-        return $this->hasMany(Shift::class, 'emp_id', 'emp_id');
+        return $this->belongsToMany(Shift::class, 'employee_shifts', 'emp_id', 'shift_id', 'emp_id', 'shift_id')
+            ->withPivot('employee_shift_id')
+            ->withTimestamps();
     }
 }
