@@ -1,8 +1,14 @@
-<aside class="employee-sidebar">
+@php
+    $isAdmin = auth()->user()->role === 'admin';
+    $isOwnProfile = ! $isAdmin && request()->routeIs('employees.show')
+        && (int) request()->route('employee')->emp_id === (int) auth()->id();
+    $isEmployeeDirectory = request()->is('employees*') && ! $isOwnProfile;
+@endphp
+<aside class="employee-sidebar sidebar">
     <a class="employee-brand" href="{{ route('dashboard') }}"><span class="employee-brand-mark" aria-hidden="true">✦</span> SmartHR</a>
     <div class="employee-identity">
-        <span class="employee-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
-        <span><small>Employee workspace</small><strong>{{ auth()->user()->name }}</strong></span>
+        <img class="employee-avatar" src="{{ auth()->user()->profilePictureUrl() }}" alt="">
+        <span><small>{{ $isAdmin ? 'Admin workspace' : 'Employee workspace' }}</small><strong>{{ auth()->user()->name }}</strong></span>
     </div>
     <nav class="employee-nav" aria-label="Employee navigation">
         <a class="employee-nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif><span aria-hidden="true">▦</span> Dashboard</a>

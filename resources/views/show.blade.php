@@ -3,19 +3,21 @@
 @section('title', 'Employee details')
 
 @section('content')
-    <a class="back-link" href="{{ url('/employees') }}"><span aria-hidden="true">&larr;</span> All employees</a>
+    <a class="back-link" href="{{ auth()->user()->role === 'admin' ? route('employees.index') : route('dashboard') }}"><span aria-hidden="true">&larr;</span> {{ auth()->user()->role === 'admin' ? 'All employees' : 'Dashboard' }}</a>
     <div class="page-heading">
         <div>
             <p class="eyebrow">Employee profile</p>
             <h1>Employee details</h1>
             <p class="page-description">View account and employment information.</p>
         </div>
-        <a class="button button-primary" href="{{ url('/employees/' . $employee->emp_id . '/edit') }}">Edit employee</a>
+        @if (auth()->user()->role === 'admin')
+            <a class="button button-primary" href="{{ url('/employees/' . $employee->emp_id . '/edit') }}">Edit employee</a>
+        @endif
     </div>
 
     <section class="card profile-card" aria-labelledby="employee-name">
         <div class="profile-header">
-            <span class="avatar avatar-large" aria-hidden="true">{{ mb_strtoupper(mb_substr($employee->name, 0, 1)) }}</span>
+            <img class="avatar avatar-large" src="{{ $employee->profilePictureUrl() }}" alt="">
             <div>
                 <h2 id="employee-name">{{ $employee->name }}</h2>
                 <p>{{ $employee->email }}</p>
@@ -50,6 +52,24 @@
         </div>
     </section>
 
+    @if (auth()->user()->role === 'employee' && auth()->user()->emp_id === $employee->emp_id)
+        <section class="card profile-picture-section" aria-labelledby="picture-title">
+            <h2 id="picture-title">Update profile picture</h2>
+            <p>JPEG, PNG or WebP, up to 2 MB.</p>
+            <form method="POST" action="{{ route('profile.picture.update') }}" enctype="multipart/form-data">
+                @csrf
+                <div class="profile-picture-drop" id="profile-picture-drop">
+                    <label for="profile_picture">Drag and drop an image here, or choose a file</label>
+                    <input id="profile_picture" name="profile_picture" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="picture-hint @error('profile_picture') profile-picture-error @enderror">
+                    <span id="picture-hint" aria-live="polite">No file selected.</span>
+                </div>
+                @error('profile_picture') <span class="field-error" id="profile-picture-error" role="alert">{{ $message }}</span> @enderror
+                <button class="button button-primary" type="submit">Save picture</button>
+            </form>
+        </section>
+    @endif
+
+    @if (auth()->user()->role === 'admin')
     <section class="danger-zone" aria-labelledby="danger-title">
         <div>
             <h2 id="danger-title">Delete employee</h2>
@@ -61,4 +81,36 @@
             <button class="button button-danger" type="submit">Delete employee</button>
         </form>
     </section>
+    @endif
+@endsection
+
+@section('scripts')
+    @if (auth()->user()->role === 'employee' && auth()->user()->emp_id === $employee->emp_id)
+        <script>
+            const dropZone = document.getElementById('profile-picture-drop');
+            const pictureInput = document.getElementById('profile_picture');
+            const pictureHint = document.getElementById('picture-hint');
+            const updatePictureHint = () => {
+                pictureHint.textContent = pictureInput.files.length ? pictureInput.files[0].name : 'No file selected.';
+            };
+            pictureInput.addEventListener('change', updatePictureHint);
+            ['dragenter', 'dragover'].forEach(eventName => dropZone.addEventListener(eventName, event => {
+                event.preventDefault();
+                dropZone.classList.add('is-dragging');
+            }));
+            ['dragleave', 'drop'].forEach(eventName => dropZone.addEventListener(eventName, event => {
+                event.preventDefault();
+                dropZone.classList.remove('is-dragging');
+            }));
+            dropZone.addEventListener('drop', event => {
+                if (event.dataTransfer.files.length !== 1) {
+                    pictureInput.value = '';
+                    pictureHint.textContent = 'Please drop one image.';
+                    return;
+                }
+                pictureInput.files = event.dataTransfer.files;
+                updatePictureHint();
+            });
+        </script>
+    @endif
 @endsection

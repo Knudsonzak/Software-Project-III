@@ -20,6 +20,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/clock-in', [TimeLogController::class, 'clockIn'])->name('clock-in');
     Route::post('/clock-out', [TimeLogController::class, 'clockOut'])->name('clock-out');
+    Route::post('/profile/picture', [EmployeeController::class, 'updateOwnPicture'])->name('profile.picture.update');
     Route::get('/timesheet', [EmployeePortalController::class, 'timesheet'])->name('timesheet');
     Route::middleware('admin')->group(function () {
         Route::get('/admin/leaves', [AdminLeaveController::class, 'index'])->name('admin.leaves.index');

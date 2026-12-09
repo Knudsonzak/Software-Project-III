@@ -7,7 +7,7 @@
     <div class="page-heading">
         <div><p class="eyebrow">Employee profile</p><h1>Edit employee</h1><p class="page-description">Update the account details for {{ $employee->name }}.</p></div>
     </div>
-    <form action="{{ url('/employees/' . $employee->emp_id) }}" method="POST">
+    <form action="{{ url('/employees/' . $employee->emp_id) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')
         @include('form', ['editing' => true])

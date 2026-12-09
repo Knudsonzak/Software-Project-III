@@ -11,27 +11,26 @@
         </div>
         <div class="admin-dashboard-actions">
             <a class="button button-outline" href="{{ route('admin.attendance.index') }}">View attendance</a>
-            <a class="button button-outline" href="{{ route('leaves.index') }}">Request leave</a>
             <a class="button button-primary" href="{{ route('admin.leaves.index') }}">Review leave requests</a>
         </div>
     </div>
 
-    <div class="row g-3 mb-4 admin-metrics">
-        <div class="col-sm-6 col-xl-3">
+    <div class="row g-4 mb-4 admin-metrics">
+        <div class="col-md-4">
             <div class="stat">
                 <div class="hint">Total employees</div>
                 <div class="num">{{ $employeeCount }}</div>
                 <div class="hint">Employee accounts</div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-md-4">
             <div class="stat">
                 <div class="hint">Present today</div>
                 <div class="num">{{ $present }}</div>
                 <div class="hint">Employees with a clock-in today</div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-md-4">
             <div class="stat">
                 <div class="hint">Absent today</div>
                 <div class="num">{{ $absent }}</div>

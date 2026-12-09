@@ -11,6 +11,24 @@ class AdminDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_navigation_keeps_role_links_and_active_page(): void
+    {
+        $admin = $this->createAdmin();
+        foreach ([route('dashboard'), route('employees.index'), route('admin.attendance.index')] as $url) {
+            $this->actingAs($admin)->get($url)->assertOk()
+                ->assertSee('Admin workspace')
+                ->assertSee('class="employee-shell"', false)
+                ->assertSee(route('employees.index'))
+                ->assertSee(route('admin.attendance.index'))
+                ->assertSee(route('admin.leaves.index'))
+                ->assertSee(route('logout'))
+                ->assertDontSee('My profile')
+                ->assertDontSee(route('timesheet'));
+        }
+        $directory = $this->get(route('employees.index'));
+        $this->assertMatchesRegularExpression('/class="employee-nav-item is-active" href="'.preg_quote(route('employees.index'), '/').'"\s+aria-current="page"/', $directory->getContent());
+    }
+
     public function test_employee_directory_remains_available(): void
     {
         $this->actingAs($this->createAdmin())->get('/employees')
@@ -79,8 +97,12 @@ class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Workforce Dashboard')
             ->assertSee('Total employees')
-            ->assertSee('$5,000.00')
+            ->assertSee('Present today')
             ->assertSee('Absent today')
+            ->assertDontSee('Pending leave')
+            ->assertDontSee('Net payroll this month')
+            ->assertSee('Net payroll entries')
+            ->assertViewHas('payrollTrend', fn ($trend) => $trend->last()['value'] === 5000.0)
             ->assertSee('Engineering')
             ->assertSee('Taylor Employee');
     }

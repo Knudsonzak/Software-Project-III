@@ -24,13 +24,14 @@ class EmployeePortalController extends Controller
         $calendarStart = $month->copy()->startOfWeek(Carbon::MONDAY);
         $calendarEnd = $month->copy()->endOfMonth()->startOfWeek(Carbon::MONDAY)->addWeek();
         $employeeId = $request->user()->emp_id;
+        $monthEnd = $month->copy()->addMonth();
 
         $logs = TimeLog::query()
             ->where('emp_id', $employeeId)
-            ->where('clock_in', '>=', $month)
-            ->where('clock_in', '<', $month->copy()->addMonth())
-            ->orderByDesc('clock_in')
-            ->get();
+            ->overlapping($month, $monthEnd)
+            ->get()
+            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($month, $monthEnd))
+            ->sortByDesc('clock_in');
 
         return view('employee-timesheet', [
             'month' => $month,
@@ -41,7 +42,7 @@ class EmployeePortalController extends Controller
             'weeklyHours' => TimeLog::weeklyHoursFor($employeeId, $calendarStart, $calendarEnd),
         ]);
     }
-
+    
     public function index(Request $request): View
     {
         abort_unless($request->user()->role === 'employee', 403);
@@ -50,14 +51,18 @@ class EmployeePortalController extends Controller
         $now = now();
         $monthStart = $now->copy()->startOfMonth();
         $weekStart = $now->copy()->startOfDay()->subDays(6);
-        $logs = DB::table('time_logs')
+        $start = $monthStart->min($weekStart);
+        $end = $now->copy()->startOfDay()->addDay();
+        $logs = TimeLog::query()
             ->where('emp_id', $employeeId)
-            ->whereBetween('clock_in', [$monthStart->min($weekStart), $now])
-            ->get();
+            ->overlapping($start, $end)
+            ->where('clock_in', '<=', $now)
+            ->get()
+            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($start, $end, $now));
 
         $monthHours = $logs
-            ->filter(fn ($log) => Carbon::parse($log->clock_in)->greaterThanOrEqualTo($monthStart))
-            ->sum(fn ($log) => $this->hours($log, $now));
+            ->filter(fn (TimeLog $log) => $log->clock_in->gte($monthStart))
+            ->sum(fn (TimeLog $log) => $log->workedHours($now));
 
         $weekly = collect(range(6, 0))->map(function ($daysAgo) use ($logs, $now) {
             $date = $now->copy()->subDays($daysAgo);
@@ -65,8 +70,8 @@ class EmployeePortalController extends Controller
             return [
                 'label' => $date->format('D'),
                 'date' => $date->format('M j'),
-                'hours' => round($logs->filter(fn ($log) => Carbon::parse($log->clock_in)->isSameDay($date))
-                    ->sum(fn ($log) => $this->hours($log, $now)), 1),
+                'hours' => round($logs->filter(fn (TimeLog $log) => $log->clock_in->isSameDay($date))
+                    ->sum(fn (TimeLog $log) => $log->workedHours($now)), 1),
             ];
         });
 
@@ -84,7 +89,7 @@ class EmployeePortalController extends Controller
             ->orderByDesc('leave_forms.form_id')
             ->limit(5)
             ->get();
-        $activeLog = DB::table('time_logs')
+        $activeLog = TimeLog::query()
             ->where('emp_id', $employeeId)
             ->whereNull('clock_out')
             ->orderByDesc('clock_in')
@@ -96,7 +101,7 @@ class EmployeePortalController extends Controller
             'payroll' => $payroll,
             'leaves' => $leaves,
             'activeLog' => $activeLog,
-            'activeHours' => $activeLog ? $this->hours($activeLog, $now) : 0,
+            'activeHours' => $activeLog ? $activeLog->workedHours($now) : 0,
             'pendingLeaves' => DB::table('leave_forms')->where('emp_id', $employeeId)->where('status', 'pending')->count(),
         ]);
     }

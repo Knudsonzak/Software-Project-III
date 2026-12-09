@@ -114,6 +114,7 @@
                         <th scope="col">Break</th>
                         <th scope="col">Hours</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -136,10 +137,29 @@
                                     <span class="attendance-status attendance-status-{{ $log->status }}">{{ ucfirst($log->status) }}</span>
                                 @endif
                             </td>
+                            <td>
+                                @if ($log->clock_out && $log->status === 'pending')
+                                    <div class="attendance-actions">
+                                        <form method="POST" action="{{ route('admin.attendance.approve', ['timeLog' => $log->id] + request()->query()) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button class="button button-primary attendance-action-button" type="submit">Approve time sheet</button>
+                                        </form>
+                                    </div>
+                                @elseif ($log->clock_out && in_array($log->status, ['approved', 'rejected'], true))
+                                    <form method="POST" action="{{ route('admin.attendance.pending', ['timeLog' => $log->id] + request()->query()) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button class="button button-outline attendance-action-button" type="submit">Return to Pending</button>
+                                    </form>
+                                @else
+                                    <span aria-hidden="true">—</span>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="attendance-empty-state">
+                            <td colspan="9" class="attendance-empty-state">
                                 No attendance records match these filters.
                             </td>
                         </tr>
