@@ -207,7 +207,7 @@ class AdminAttendanceTest extends TestCase
             ->assertSee('Engineering')
             ->assertSee('engineering@example.com')
             ->assertDontSee('accounting@example.com')
-            ->assertSee('value="' . $engineeringId . '" selected', false);
+            ->assertSee('value="'.$engineeringId.'" selected', false);
 
         $this->actingAs($admin)
             ->get(route('admin.attendance.index', ['department_sort' => 'asc']))
@@ -277,7 +277,7 @@ class AdminAttendanceTest extends TestCase
     private function employee(string $email, string $role = 'employee', ?string $name = null, ?int $departmentId = null): Employee
     {
         return Employee::create([
-            'name' => $name ?? ucfirst($role) . ' User',
+            'name' => $name ?? ucfirst($role).' User',
             'email' => $email,
             'password' => 'password123',
             'salary' => 50000,
@@ -295,9 +295,9 @@ class AdminAttendanceTest extends TestCase
         ], 'department_id');
     }
 
-    private function insertLog(Employee $employee, string $clockIn, ?string $clockOut, int $breakMinutes, ?float $hours): void
+    private function insertLog(Employee $employee, string $clockIn, ?string $clockOut, int $breakMinutes, ?float $hours): int
     {
-        DB::table('time_logs')->insert([
+        return DB::table('time_logs')->insertGetId([
             'emp_id' => $employee->emp_id,
             'clock_in' => $clockIn,
             'clock_out' => $clockOut,

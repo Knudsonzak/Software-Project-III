@@ -7,6 +7,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeePortalController;
 use App\Http\Controllers\LeaveRequestController;
 use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\TimeLogController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,11 @@ Route::middleware('auth')->group(function () {
         Route::patch('/admin/leaves/{leaveForm}/reject', [AdminLeaveController::class, 'reject'])->name('admin.leaves.reject');
         Route::patch('/admin/leaves/{leaveForm}/status', [AdminLeaveController::class, 'updateStatus'])->name('admin.leaves.status');
         Route::get('/admin/attendance', [TimeLogController::class, 'index'])->name('admin.attendance.index');
+        Route::get('/admin/shifts/{shift}/delete', [ShiftController::class, 'confirmDelete'])->name('admin.shifts.confirm-delete');
+        Route::resource('admin/shifts', ShiftController::class)
+            ->except('show')
+            ->parameters(['shifts' => 'shift'])
+            ->names('admin.shifts');
 
         Route::resource('employees', EmployeeController::class)
             ->except(['show'])

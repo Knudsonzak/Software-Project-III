@@ -20,6 +20,7 @@
                     <a class="sidebar-link {{ request()->is('dashboard') ? 'active' : '' }}" href="{{ url('/dashboard') }}" @if (request()->is('dashboard')) aria-current="page" @endif><span aria-hidden="true">▦</span> Dashboard</a>
                     <a class="sidebar-link {{ request()->is('employees*') ? 'active' : '' }}" href="{{ url('/employees') }}" @if (request()->is('employees*')) aria-current="page" @endif><span aria-hidden="true">♙</span> Employees</a>
                     @if (auth()->user()?->role === 'admin')
+                        <a class="sidebar-link {{ request()->is('admin/shifts*') ? 'active' : '' }}" href="{{ route('admin.shifts.index') }}" @if (request()->is('admin/shifts*')) aria-current="page" @endif><span aria-hidden="true">▣</span> Shift schedule</a>
                         <a class="sidebar-link {{ request()->is('admin/attendance*') ? 'active' : '' }}" href="{{ route('admin.attendance.index') }}" @if (request()->is('admin/attendance*')) aria-current="page" @endif><span aria-hidden="true">◷</span> Attendance</a>
                     @else
                         <a class="sidebar-link {{ request()->routeIs('timesheet') ? 'active' : '' }}" href="{{ route('timesheet') }}"><span aria-hidden="true">◷</span> Timesheets</a>

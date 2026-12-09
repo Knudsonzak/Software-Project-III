@@ -1,0 +1,86 @@
+.shift-page-heading { margin-bottom: 24px; }
+.shift-edit-page-heading { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.shift-edit-page-heading > div { grid-column: 2; text-align: center; }
+.shift-edit-page-heading > .button { grid-column: 3; justify-self: end; }
+.shift-form-panel { max-width: 1440px; margin: 0 auto; padding: 28px; }
+.shift-form-heading { margin-bottom: 24px; }
+.shift-form-heading h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.shift-form-heading p, .shift-week-heading p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.shift-details-fields { margin-bottom: 28px; }
+.shift-details-fields .form-label { margin-bottom: 7px; color: #34445c; font-size: .82rem; font-weight: 700; }
+.shift-details-fields .form-control, .shift-details-fields .form-select { min-height: 44px; border-color: #dfe5ee; border-radius: 8px; }
+.shift-employee-fieldset { margin: 0; padding: 14px; border: 1px solid #dfe5ee; border-radius: 9px; }
+.shift-employee-fieldset legend { float: none; width: auto; margin: 0; color: #34445c; font-size: .82rem; font-weight: 750; }
+.shift-employee-fieldset > p { margin: 4px 0 12px; color: var(--muted); font-size: .75rem; }
+.shift-employee-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.shift-employee-option { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 8px 10px; border: 1px solid #e8ebf1; border-radius: 7px; color: #44546a; font-size: .8rem; cursor: pointer; }
+.shift-employee-option:has(input:checked) { border-color: #bbb7ff; background: #f5f4ff; color: #393396; }
+.shift-employee-option input { width: 16px; height: 16px; accent-color: var(--accent); }
+.shift-no-employees { grid-column: 1 / -1; margin: 0; color: #a52e2e; font-size: .8rem; }
+.shift-effective-dates { margin: -10px 0 26px; padding: 12px 14px; border: 1px solid #e6eaf1; border-radius: 8px; background: #fafbfc; }
+.shift-effective-dates summary { color: #46556b; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.shift-effective-dates > p { margin: 8px 0 12px; color: var(--muted); font-size: .75rem; }
+.shift-effective-dates .form-label { margin-bottom: 6px; color: #526179; font-size: .75rem; font-weight: 650; }
+.shift-effective-dates .form-control { min-height: 40px; }
+.shift-week-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 14px; }
+.shift-week-heading h3 { margin: 0 0 5px; font-size: 1rem; font-weight: 750; }
+.shift-time-format { flex: 0 0 auto; padding: 6px 9px; border-radius: 6px; background: #f0efff; color: #534acb; font-size: .72rem; font-weight: 750; }
+.shift-week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.shift-day-card { min-width: 0; min-height: 190px; margin: 0; padding: 18px; border: 1px solid #dfe5ee; border-radius: 10px; background: #fff; transition: background .15s ease, border-color .15s ease, opacity .15s ease; }
+.shift-day-card legend { float: none; width: auto; margin: 0 0 10px; color: #29374e; font-size: .88rem; font-weight: 750; }
+.shift-day-card.is-disabled { border-color: #e4e8ef; background: #f5f6f8; }
+.shift-day-toggle { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #5f6d80; font-size: .75rem; font-weight: 650; cursor: pointer; }
+.shift-day-toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+.shift-time-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+.shift-time-fields label { min-width: 0; }
+.shift-time-fields label > span { display: block; margin-bottom: 5px; color: #748198; font-size: .69rem; font-weight: 700; }
+.shift-time-fields .form-control, .shift-time-fields .form-select { min-width: 0; min-height: 40px; padding: 7px; border-color: #d7dee9; border-radius: 7px; font-size: .78rem; text-align: center; }
+.shift-time-fields .form-select { padding-right: 2rem; text-align: left; }
+.shift-time-fields .form-control:disabled, .shift-time-fields .form-select:disabled { border-color: #e2e5ea; background-color: #eceef2; color: #9aa3b0; cursor: not-allowed; }
+.shift-day-feedback { min-height: 18px; margin: 8px 0 0; color: #778398; font-size: .7rem; }
+.shift-day-feedback.is-overnight { color: #6058c9; font-weight: 700; }
+.shift-day-feedback.is-invalid { color: #b42318; font-weight: 700; }
+.shift-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.shift-delete-button { margin-left: auto; }
+.shift-list-panel { padding-bottom: 12px; }
+.shift-list-table { min-width: 780px; }
+.shift-list-table td { vertical-align: top; }
+.shift-name-cell { color: #29374e !important; font-weight: 750; }
+.shift-assigned-employees { display: flex; flex-wrap: wrap; gap: 6px; min-width: 145px; }
+.shift-employee-chip { display: inline-block; padding: 5px 8px; border-radius: 999px; background: #edf3ff; color: #345fac; font-size: .72rem; font-weight: 700; }
+.shift-week-summary { display: grid; gap: 7px; min-width: 210px; }
+.shift-summary-day { color: #64748b; font-size: .75rem; white-space: nowrap; }
+.shift-summary-day strong { display: inline-block; min-width: 78px; color: #34445c; }
+.shift-next-day-note { margin-left: 4px; color: #534acb; font-size: .68rem; font-weight: 750; }
+.shift-list-table .attendance-empty-state p { margin: 7px 0 14px; }
+.shift-delete-panel { max-width: 760px; margin: 0 auto; padding: 28px; }
+.shift-delete-warning { padding-bottom: 18px; border-bottom: 1px solid #edf0f5; }
+.shift-delete-warning h2 { margin: 0 0 7px; color: #a52e2e; font-size: 1.15rem; }
+.shift-delete-warning p { margin: 0; color: #68778c; font-size: .88rem; }
+.shift-delete-details { display: grid; gap: 18px; margin: 20px 0; }
+.shift-delete-details > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 14px; }
+.shift-delete-details dt { color: #596a81; font-size: .8rem; font-weight: 750; }
+.shift-delete-details dd { margin: 0; color: #34445c; font-size: .85rem; }
+.shift-delete-day { display: block; margin-bottom: 6px; }
+.shift-delete-day strong { color: #534acb; font-size: .75rem; }
+.shift-delete-panel .shift-form-actions form { margin: 0; }
+
+@media (max-width: 767.98px) {
+    .shift-form-panel { padding: 18px; }
+    .shift-delete-panel { padding: 20px; }
+    .shift-week-heading { align-items: flex-start; flex-direction: column; }
+    .shift-week-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .shift-delete-button { margin-left: 0; }
+}
+
+@media (max-width: 600px) {
+    .shift-edit-page-heading { grid-template-columns: 1fr; }
+    .shift-edit-page-heading > div { grid-column: 1; text-align: center; }
+    .shift-edit-page-heading > .button { grid-column: 1; justify-self: center; }
+}
+
+@media (max-width: 460px) {
+    .shift-week-grid { grid-template-columns: 1fr; }
+    .shift-delete-details > div { grid-template-columns: 1fr; gap: 5px; }
+    .shift-time-fields .form-control, .shift-time-fields .form-select { font-size: .85rem; }
+}
