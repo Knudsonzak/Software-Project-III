@@ -24,7 +24,10 @@ class ShiftManagementTest extends TestCase
             ->assertSee('Create a shift')
             ->assertSee('Monday')
             ->assertSee('Sunday')
-            ->assertSee('Create shift');
+            ->assertSee('Create shift')
+            ->assertSee('<select', false)
+            ->assertSee('12:15 AM')
+            ->assertSee('11:45 PM');
 
         $this->actingAs($admin)
             ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id, $secondEmployee->emp_id], [
@@ -142,6 +145,14 @@ class ShiftManagementTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.shifts.create'))
             ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id], [
+                1 => ['enabled' => '1', 'start' => '09:10 AM', 'end' => '05:00 PM'],
+            ]))
+            ->assertRedirect(route('admin.shifts.create'))
+            ->assertSessionHasErrors('days.1.start');
+
+        $this->actingAs($admin)
+            ->from(route('admin.shifts.create'))
+            ->post(route('admin.shifts.store'), $this->schedule([$employee->emp_id], [
                 1 => ['enabled' => '1', 'start' => '10:00 PM', 'end' => '10:00 PM'],
             ]))
             ->assertRedirect(route('admin.shifts.create'))
@@ -198,11 +209,21 @@ class ShiftManagementTest extends TestCase
         $this->assertDatabaseHas('time_logs', [
             'emp_id' => $employee->emp_id,
             'clock_in' => '2026-12-11 09:06:00',
-            'attendance_status' => 'unscheduled',
+            'attendance_status' => 'wrong_day',
             'minutes_late' => 0,
         ]);
 
         $this->actingAs($employee)->post(route('clock-out'))->assertRedirect(route('dashboard'));
+        $unscheduledEmployee = $this->employee('unscheduled@example.com');
+        $this->actingAs($unscheduledEmployee)->post(route('clock-in'))->assertRedirect(route('dashboard'));
+        $this->assertDatabaseHas('time_logs', [
+            'emp_id' => $unscheduledEmployee->emp_id,
+            'clock_in' => '2026-12-11 09:06:00',
+            'attendance_status' => 'unscheduled',
+            'minutes_late' => 0,
+        ]);
+        $this->actingAs($unscheduledEmployee)->post(route('clock-out'))->assertRedirect(route('dashboard'));
+
         $this->travelTo(Carbon::parse('2026-12-12 09:07:00'));
         $this->actingAs($employee)->post(route('clock-in'))->assertRedirect(route('dashboard'));
         $this->assertDatabaseHas('time_logs', [
@@ -213,6 +234,45 @@ class ShiftManagementTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('shifts', ['shift_id' => $shiftId]);
+    }
+
+    public function test_clock_in_uses_the_closest_scheduled_shift_for_the_weekday(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $this->createShift($employee, [
+            4 => ['start' => '08:00:00', 'end' => '12:00:00'],
+        ], 'Morning shift');
+        $this->createShift($employee, [
+            4 => ['start' => '14:00:00', 'end' => '18:00:00'],
+        ], 'Afternoon shift');
+        $this->travelTo(Carbon::parse('2026-12-10 14:07:00'));
+
+        $this->actingAs($employee)->post(route('clock-in'))->assertRedirect(route('dashboard'));
+
+        $this->assertDatabaseHas('time_logs', [
+            'emp_id' => $employee->emp_id,
+            'clock_in' => '2026-12-10 14:07:00',
+            'attendance_status' => 'late',
+            'minutes_late' => 7,
+        ]);
+    }
+
+    public function test_clock_in_matches_an_ongoing_overnight_shift_from_the_previous_day(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $this->createShift($employee, [
+            1 => ['start' => '22:00:00', 'end' => '06:00:00'],
+        ], 'Night shift');
+        $this->travelTo(Carbon::parse('2026-12-08 02:00:00'));
+
+        $this->actingAs($employee)->post(route('clock-in'))->assertRedirect(route('dashboard'));
+
+        $this->assertDatabaseHas('time_logs', [
+            'emp_id' => $employee->emp_id,
+            'clock_in' => '2026-12-08 02:00:00',
+            'attendance_status' => 'late',
+            'minutes_late' => 240,
+        ]);
     }
 
     public function test_employee_dashboard_shows_upcoming_weekly_shift_and_overnight_end(): void

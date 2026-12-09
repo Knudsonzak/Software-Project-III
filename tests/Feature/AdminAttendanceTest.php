@@ -66,9 +66,11 @@ class AdminAttendanceTest extends TestCase
         $admin = $this->employee('admin@example.com', 'admin');
         $alice = $this->employee('alice@example.com', 'employee', 'Alice Employee');
         $bob = $this->employee('bob@example.com', 'employee', 'Bob Employee');
+        $casey = $this->employee('casey@example.com', 'employee', 'Casey Employee');
 
         $lateLogId = $this->insertLog($alice, '2026-11-24 09:07:00', '2026-11-24 17:00:00', 0, 7.88);
         $onTimeLogId = $this->insertLog($bob, '2026-11-24 09:05:00', '2026-11-24 17:00:00', 0, 7.92);
+        $wrongDayLogId = $this->insertLog($casey, '2026-11-24 09:05:00', '2026-11-24 17:00:00', 0, 7.92);
         DB::table('time_logs')->where('id', $lateLogId)->update([
             'attendance_status' => 'late',
             'minutes_late' => 7,
@@ -76,13 +78,17 @@ class AdminAttendanceTest extends TestCase
         DB::table('time_logs')->where('id', $onTimeLogId)->update([
             'attendance_status' => 'on_time',
         ]);
+        DB::table('time_logs')->where('id', $wrongDayLogId)->update([
+            'attendance_status' => 'wrong_day',
+        ]);
 
         $this->actingAs($admin)
             ->get(route('admin.attendance.index'))
             ->assertOk()
             ->assertSee('Late')
             ->assertSee('7 min')
-            ->assertSee('On Time');
+            ->assertSee('On Time')
+            ->assertSee('Wrong day');
 
         Carbon::setTestNow();
     }

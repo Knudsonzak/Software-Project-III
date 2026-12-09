@@ -134,6 +134,8 @@
                                     <span class="badge rounded-pill text-bg-danger">Late &middot; {{ $log->minutes_late }} min</span>
                                 @elseif ($log->attendance_status === 'on_time')
                                     <span class="badge rounded-pill text-bg-success">On Time</span>
+                                @elseif ($log->attendance_status === 'wrong_day')
+                                    <span class="badge rounded-pill text-bg-warning">Wrong day</span>
                                 @else
                                     <span class="badge rounded-pill text-bg-warning">Unscheduled</span>
                                 @endif

@@ -81,6 +81,8 @@
                                             <span class="employee-attendance-badge is-late">Late &middot; {{ $log->minutes_late }} min</span>
                                         @elseif ($log->attendance_status === 'on_time')
                                             <span class="employee-attendance-badge is-on-time">On Time</span>
+                                        @elseif ($log->attendance_status === 'wrong_day')
+                                            <span class="employee-attendance-badge is-wrong-day">Wrong day</span>
                                         @else
                                             <span class="employee-attendance-badge is-unscheduled">Unscheduled</span>
                                         @endif

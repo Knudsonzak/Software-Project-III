@@ -43,6 +43,7 @@ class ShiftController extends Controller
             'shift' => new Shift,
             'days' => collect(),
             'selectedEmployeeIds' => [],
+            'timeOptions' => $this->timeOptions(),
             'weekdays' => self::WEEKDAYS,
         ]);
     }
@@ -67,6 +68,7 @@ class ShiftController extends Controller
             'shift' => $shift,
             'days' => $shift->days()->get()->keyBy('day_of_week'),
             'selectedEmployeeIds' => $shift->employees()->pluck('employees.emp_id')->all(),
+            'timeOptions' => $this->timeOptions(),
             'weekdays' => self::WEEKDAYS,
         ]);
     }
@@ -108,8 +110,21 @@ class ShiftController extends Controller
             ->get(['emp_id', 'name']);
     }
 
+    private function timeOptions(): array
+    {
+        $options = [];
+        $midnight = Carbon::createFromTime(0, 0, 0);
+
+        foreach (range(0, 95) as $interval) {
+            $options[] = $midnight->copy()->addMinutes($interval * 15)->format('h:i A');
+        }
+
+        return $options;
+    }
+
     private function validatedSchedule(Request $request): array
     {
+        $timeOptions = $this->timeOptions();
         $rules = [
             'name' => ['required', 'string', 'max:100'],
             'employee_ids' => ['required', 'array', 'min:1'],
@@ -127,8 +142,8 @@ class ShiftController extends Controller
         foreach (self::WEEKDAYS as $day => $label) {
             $rules["days.{$day}"] = ['sometimes', 'array'];
             $rules["days.{$day}.enabled"] = ['sometimes', 'accepted'];
-            $rules["days.{$day}.start"] = ['required_if:days.'.$day.'.enabled,1', 'string', 'date_format:h:i A'];
-            $rules["days.{$day}.end"] = ['required_if:days.'.$day.'.enabled,1', 'string', 'date_format:h:i A'];
+            $rules["days.{$day}.start"] = ['required_if:days.'.$day.'.enabled,1', 'string', 'date_format:h:i A', Rule::in($timeOptions)];
+            $rules["days.{$day}.end"] = ['required_if:days.'.$day.'.enabled,1', 'string', 'date_format:h:i A', Rule::in($timeOptions)];
         }
 
         $validator = Validator::make($request->all(), $rules);

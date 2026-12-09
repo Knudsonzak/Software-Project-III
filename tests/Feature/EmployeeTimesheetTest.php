@@ -101,12 +101,17 @@ class EmployeeTimesheetTest extends TestCase
             'attendance_status' => 'late',
             'minutes_late' => 7,
         ]);
+        $wrongDayLogId = $this->log($employee, '2026-11-25 09:00:00', '2026-11-25 17:00:00', 0, 8);
+        DB::table('time_logs')->where('id', $wrongDayLogId)->update([
+            'attendance_status' => 'wrong_day',
+        ]);
 
         $this->actingAs($employee)
             ->get(route('timesheet', ['month' => '2026-11']))
             ->assertOk()
             ->assertSee('Late')
-            ->assertSee('7 min');
+            ->assertSee('7 min')
+            ->assertSee('Wrong day');
     }
 
     public function test_model_aggregates_only_requested_employee_and_date_range(): void

@@ -12,6 +12,14 @@ class LoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_login_form_submits_to_the_current_host(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('action="/login"', false)
+            ->assertSee('name="_token"', false);
+    }
+
     public function test_employee_can_sign_in_and_be_reloaded_from_the_session(): void
     {
         $employee = $this->createEmployee();

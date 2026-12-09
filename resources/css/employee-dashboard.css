@@ -50,6 +50,7 @@
 .employee-attendance-badge.is-on-time { background: #d9f8e9; color: #168251; }
 .employee-attendance-badge.is-late { background: #ffebeb; color: #b43e3e; }
 .employee-attendance-badge.is-unscheduled { background: #fff2d6; color: #9b6707; }
+.employee-attendance-badge.is-wrong-day { background: #ffe4c7; color: #9a4f08; }
 .employee-schedule { grid-column: 1 / -1; }
 .employee-gauge { position: relative; width: 200px; height: 110px; margin: 28px auto 22px; overflow: hidden; }
 .employee-gauge::before { position: absolute; inset: 0 0 auto; height: 200px; border: 14px solid #e5efff; border-top-color: #2672ed; border-left-color: #2672ed; border-radius: 50%; content: ""; transform: rotate(45deg); }

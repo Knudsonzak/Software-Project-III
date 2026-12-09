@@ -74,7 +74,7 @@
                 <h3>Weekly schedule</h3>
                 <p>Times use your local time. If the end time is earlier than the start, the shift ends the next day.</p>
             </div>
-            <span class="shift-time-format">hh:mm AM/PM</span>
+            <span class="shift-time-format">15-minute intervals · hh:mm AM/PM</span>
         </div>
 
         <div class="shift-week-grid">
@@ -94,39 +94,36 @@
                     <div class="shift-time-fields">
                         <label>
                             <span>Start</span>
-                            <input
-                                class="form-control"
-                                type="text"
+                            <select
+                                class="form-select"
                                 name="days[{{ $dayNumber }}][start]"
-                                value="{{ $startValue }}"
-                                placeholder="hh:mm AM"
-                                maxlength="8"
-                                inputmode="text"
-                                autocomplete="off"
-                                pattern="(?:0[1-9]|1[0-2]):[0-5][0-9] (?:AM|PM|am|pm)"
-                                title="Enter a time such as 09:00 AM"
                                 data-time-input
                                 data-start-time
+                                required
                                 @disabled(! $enabled)
                             >
+                            >
+                                <option value="" disabled @selected($startValue === '')>Select start time</option>
+                                @foreach ($timeOptions as $timeOption)
+                                    <option value="{{ $timeOption }}" @selected($startValue === $timeOption)>{{ $timeOption }}</option>
+                                @endforeach
+                            </select>
                         </label>
                         <label>
                             <span>End</span>
-                            <input
-                                class="form-control"
-                                type="text"
+                            <select
+                                class="form-select"
                                 name="days[{{ $dayNumber }}][end]"
-                                value="{{ $endValue }}"
-                                placeholder="hh:mm PM"
-                                maxlength="8"
-                                inputmode="text"
-                                autocomplete="off"
-                                pattern="(?:0[1-9]|1[0-2]):[0-5][0-9] (?:AM|PM|am|pm)"
-                                title="Enter a time such as 05:00 PM"
                                 data-time-input
                                 data-end-time
+                                required
                                 @disabled(! $enabled)
                             >
+                                <option value="" disabled @selected($endValue === '')>Select end time</option>
+                                @foreach ($timeOptions as $timeOption)
+                                    <option value="{{ $timeOption }}" @selected($endValue === $timeOption)>{{ $timeOption }}</option>
+                                @endforeach
+                            </select>
                         </label>
                     </div>
                     <p class="shift-day-feedback" data-day-feedback aria-live="polite"></p>
@@ -152,14 +149,6 @@
             const start = dayCard.querySelector('[data-start-time]');
             const end = dayCard.querySelector('[data-end-time]');
             const feedback = dayCard.querySelector('[data-day-feedback]');
-
-            const normalizeTime = (input) => {
-                const match = input.value.trim().match(/^(\d{1,2}):([0-5]\d)\s*(AM|PM)$/i);
-
-                if (match) {
-                    input.value = `${match[1].padStart(2, '0')}:${match[2]} ${match[3].toUpperCase()}`;
-                }
-            };
 
             const updateDayState = () => {
                 dayCard.classList.toggle('is-disabled', !toggle.checked);
@@ -209,13 +198,7 @@
                 updateDayState();
             });
 
-            inputs.forEach((input) => {
-                input.addEventListener('blur', () => {
-                    normalizeTime(input);
-                    updateDayState();
-                });
-                input.addEventListener('input', updateDayState);
-            });
+            inputs.forEach((input) => input.addEventListener('change', updateDayState));
 
             updateDayState();
         });
