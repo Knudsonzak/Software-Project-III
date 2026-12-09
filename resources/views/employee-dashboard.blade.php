@@ -138,12 +138,13 @@
                             <h2 id="payroll-title">Recent payslips</h2>
                             <p>Your latest payroll records</p>
                         </div>
+                        <a class="employee-leave-link" href="{{ route('my-payslips.index') }}">My Payslips</a>
                     </div>
                     @forelse ($payroll as $pay)
                         <div class="employee-pay-row">
                             <div>
                                 <strong>${{ number_format($pay->net_salary, 2) }}</strong>
-                                <span>{{ \Carbon\Carbon::parse($pay->created_at)->format('M j, Y') }}</span>
+                                <span>{{ $pay->week_start ? \Carbon\Carbon::parse($pay->week_start)->format('M j, Y') : \Carbon\Carbon::parse($pay->created_at)->format('M j, Y') }}</span>
                             </div>
                             <span class="employee-status employee-status-{{ $pay->payment_status }}">{{ ucfirst($pay->payment_status) }}</span>
                         </div>

@@ -38,8 +38,9 @@ class AdminDashboardController extends Controller
             return [
                 'label' => $date->format('M Y'),
                 'value' => (float) DB::table('payrolls')
-                    ->whereYear('created_at', $date->year)
-                    ->whereMonth('created_at', $date->month)
+                    ->where('payment_status', 'paid')
+                    ->whereYear('paid_at', $date->year)
+                    ->whereMonth('paid_at', $date->month)
                     ->sum('net_salary'),
             ];
         });
@@ -50,8 +51,9 @@ class AdminDashboardController extends Controller
             'absent' => $absent,
             'pendingLeaves' => DB::table('leave_forms')->where('status', 'pending')->count(),
             'monthPayroll' => (float) DB::table('payrolls')
-                ->whereYear('created_at', $today->year)
-                ->whereMonth('created_at', $today->month)
+                ->where('payment_status', 'paid')
+                ->whereYear('paid_at', $today->year)
+                ->whereMonth('paid_at', $today->month)
                 ->sum('net_salary'),
             'attendanceTrend' => $attendanceTrend,
             'departments' => DB::table('employees')

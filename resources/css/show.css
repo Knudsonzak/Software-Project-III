@@ -8,6 +8,14 @@
 .details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; margin: 0; }
 .details-grid dt { margin-bottom: 8px; color: #8a97a8; font-size: 12px; font-weight: 600; }
 .details-grid dd { margin: 0; overflow-wrap: anywhere; color: #26354d; font-size: 14px; font-weight: 600; }
+.profile-picture-section { margin-top: 24px; padding: 24px 28px; }
+.profile-picture-section h2 { font-size: 16px; }
+.profile-picture-section p { color: #7a8799; font-size: 13px; }
+.profile-picture-drop { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 16px 0; padding: 22px; border: 2px dashed #b6c5dc; border-radius: 12px; background: #fbfcff; }
+.profile-picture-drop.is-dragging { border-color: #315eb7; background: #eaf0fd; }
+.profile-picture-drop label { color: #26354d; font-weight: 600; }
+.profile-picture-drop input { max-width: 100%; }
+.profile-picture-drop span { color: #7a8799; font-size: 13px; overflow-wrap: anywhere; }
 .danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 24px; padding: 24px 28px; border: 1px solid #f1dddd; border-radius: 12px; background: #fff; }
 .danger-zone h2 { margin-bottom: 6px; font-size: 15px; }
 .danger-zone p { margin-bottom: 0; color: #7a8799; font-size: 13px; line-height: 1.5; }

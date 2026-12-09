@@ -17,22 +17,22 @@
         </div>
     </div>
 
-    <div class="row g-3 mb-4 admin-metrics">
-        <div class="col-sm-6 col-xl-3">
+    <div class="row g-4 mb-4 admin-metrics">
+        <div class="col-md-4">
             <div class="stat">
                 <div class="hint">Total employees</div>
                 <div class="num">{{ $employeeCount }}</div>
                 <div class="hint">Employee accounts</div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-md-4">
             <div class="stat">
                 <div class="hint">Present today</div>
                 <div class="num">{{ $present }}</div>
                 <div class="hint">Employees with a clock-in today</div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-md-4">
             <div class="stat">
                 <div class="hint">Absent today</div>
                 <div class="num">{{ $absent }}</div>
@@ -50,7 +50,7 @@
             <div class="stat">
                 <div class="hint">Net payroll this month</div>
                 <div class="num">${{ number_format($monthPayroll, 2) }}</div>
-                <div class="hint">Payroll records created this month</div>
+                <div class="hint">Payroll marked paid this month</div>
             </div>
         </div>
     </div>
@@ -73,7 +73,7 @@
     <div class="row g-4">
         <div class="col-xl-7">
             <section class="panel">
-                <h2>Net payroll entries &middot; last 6 months</h2>
+                <h2>Net payroll paid &middot; last 6 months</h2>
                 <div class="chart-wrap"><canvas id="payrollChart" aria-label="Net payroll over the last six months" role="img"></canvas></div>
             </section>
         </div>

@@ -25,7 +25,11 @@
                     @else
                         <a class="sidebar-link {{ request()->routeIs('timesheet') ? 'active' : '' }}" href="{{ route('timesheet') }}"><span aria-hidden="true">◷</span> Timesheets</a>
                     @endif
-                    <span class="sidebar-link sidebar-link-muted"><span aria-hidden="true">▤</span> Payroll</span>
+                    @if (auth()->user()?->role === 'admin')
+                        <a class="sidebar-link {{ request()->routeIs('payrolls.*') ? 'active' : '' }}" href="{{ route('payrolls.index') }}" @if (request()->routeIs('payrolls.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Payroll</a>
+                    @else
+                        <a class="sidebar-link {{ request()->routeIs('my-payslips.*') ? 'active' : '' }}" href="{{ route('my-payslips.index') }}" @if (request()->routeIs('my-payslips.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> My Payslips</a>
+                    @endif
                     @if (auth()->user()?->role === 'admin')
 
                         <!-- request()->('url string') this returns a boolean if the URL path has admin/leaves{anything after} * means anything can go after like {/admin/leaves or /admin/leaves/123/approve or also /admin/leaves?status=pending } -->
