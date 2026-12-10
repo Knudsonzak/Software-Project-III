@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Shift;
+use App\Models\ShiftDay;
 use App\Models\TimeLog;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -131,6 +133,18 @@ class TimeLogController extends Controller
         );
     }
 
+    public function reject(Request $request, TimeLog $timeLog): RedirectResponse
+    {
+        return $this->updateTimeLogStatus(
+            $request,
+            $timeLog,
+            ['pending'],
+            'rejected',
+            'Time sheet rejected.',
+            'Only completed pending time sheets can be rejected.'
+        );
+    }
+
     public function returnToPending(Request $request, TimeLog $timeLog): RedirectResponse
     {
         return $this->updateTimeLogStatus(
@@ -191,10 +205,15 @@ class TimeLogController extends Controller
                 return true;
             }
 
+            $clockIn = now();
+            $attendance = $this->attendanceForClockIn($employee->emp_id, $clockIn);
+
             DB::table('time_logs')->insert([
                 'emp_id' => $employee->emp_id,
-                'clock_in' => now(),
+                'clock_in' => $clockIn,
                 'status' => 'pending',
+                'attendance_status' => $attendance['status'],
+                'minutes_late' => $attendance['minutes_late'],
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -207,6 +226,100 @@ class TimeLogController extends Controller
         }
 
         return redirect()->route('dashboard')->with('success', 'You are clocked in.');
+    }
+
+    private function attendanceForClockIn(int $employeeId, Carbon $clockIn): array
+    {
+        $workDate = $clockIn->toDateString();
+        $previousWorkDate = $clockIn->copy()->subDay();
+        $shifts = Shift::query()
+            ->with('days')
+            ->whereHas('employees', fn ($query) => $query->where('employees.emp_id', $employeeId))
+            ->where(function ($query) use ($workDate): void {
+                $query->whereNull('effective_from')
+                    ->orWhereDate('effective_from', '<=', $workDate);
+            })
+            ->where(function ($query) use ($previousWorkDate): void {
+                $query->whereNull('effective_until')
+                    ->orWhereDate('effective_until', '>=', $previousWorkDate->toDateString());
+            })
+            ->get();
+
+        $hasScheduleToday = false;
+        $todayCandidates = [];
+        $ongoingOvernightCandidates = [];
+
+        foreach ($shifts as $shift) {
+            $activeToday = $this->scheduleIsActiveOn($shift, $workDate);
+            if ($activeToday) {
+                $hasScheduleToday = true;
+                $shiftDay = $shift->days->firstWhere('day_of_week', $clockIn->dayOfWeekIso);
+                if ($shiftDay !== null) {
+                    $todayCandidates[] = $this->shiftCandidate($workDate, $shiftDay);
+                }
+            }
+
+            if (! $this->scheduleIsActiveOn($shift, $previousWorkDate->toDateString())) {
+                continue;
+            }
+
+            $previousDay = $shift->days->firstWhere('day_of_week', $previousWorkDate->dayOfWeekIso);
+            if ($previousDay === null) {
+                continue;
+            }
+
+            $candidate = $this->shiftCandidate($previousWorkDate->toDateString(), $previousDay);
+            if ($candidate['ends_at']->gt($candidate['starts_at'])
+                && $candidate['ends_at']->toDateString() !== $candidate['starts_at']->toDateString()
+                && $clockIn->betweenIncluded($candidate['starts_at'], $candidate['ends_at'])) {
+                $ongoingOvernightCandidates[] = $candidate;
+            }
+        }
+
+        $candidates = $ongoingOvernightCandidates !== [] ? $ongoingOvernightCandidates : $todayCandidates;
+        if ($candidates === []) {
+            return [
+                'status' => $hasScheduleToday ? 'wrong_day' : 'unscheduled',
+                'minutes_late' => 0,
+            ];
+        }
+
+        usort($candidates, fn (array $left, array $right): int => abs($clockIn->getTimestamp() - $left['starts_at']->getTimestamp())
+            <=> abs($clockIn->getTimestamp() - $right['starts_at']->getTimestamp()));
+        $expectedStart = $candidates[0]['starts_at'];
+
+        if ($clockIn->gt($expectedStart->copy()->addMinutes(5))) {
+            return [
+                'status' => 'late',
+                'minutes_late' => (int) ceil(($clockIn->getTimestamp() - $expectedStart->getTimestamp()) / 60),
+            ];
+        }
+
+        return [
+            'status' => 'on_time',
+            'minutes_late' => 0,
+        ];
+    }
+
+    private function scheduleIsActiveOn(Shift $shift, string $workDate): bool
+    {
+        return ($shift->effective_from === null || $shift->effective_from->toDateString() <= $workDate)
+            && ($shift->effective_until === null || $shift->effective_until->toDateString() >= $workDate);
+    }
+
+    private function shiftCandidate(string $workDate, ShiftDay $shiftDay): array
+    {
+        $startsAt = Carbon::parse($workDate.' '.$shiftDay->expected_start);
+        $endsAt = Carbon::parse($workDate.' '.$shiftDay->expected_end);
+
+        if ($endsAt->lte($startsAt)) {
+            $endsAt->addDay();
+        }
+
+        return [
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+        ];
     }
 
     public function clockOut(): RedirectResponse

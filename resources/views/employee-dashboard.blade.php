@@ -75,6 +75,34 @@
                     <p class="employee-subtle" id="clock-unavailable">{{ $activeLog ? 'Your timer updates while you are clocked in.' : 'Clock in to start your work timer.' }}</p>
                 </section>
 
+                <section class="employee-card employee-schedule" aria-labelledby="schedule-title">
+                    <div class="employee-card-heading">
+                        <div>
+                            <h2 id="schedule-title">My Schedule</h2>
+                            <p>Upcoming planned shifts</p>
+                        </div>
+                    </div>
+                    <div class="employee-table-wrap">
+                        <table class="employee-table">
+                            <thead><tr><th scope="col">Date</th><th scope="col">Shift</th><th scope="col">Hours</th></tr></thead>
+                            <tbody>
+                                @forelse ($upcomingShifts as $shift)
+                                    <tr>
+                                        <td>{{ $shift->work_date->format('D, M j, Y') }}</td>
+                                        <td>{{ $shift->name }}</td>
+                                        <td>
+                                            {{ $shift->expected_start->format('h:i A') }} &ndash; {{ $shift->expected_end->format('h:i A') }}
+                                            @if ($shift->ends_next_day)<span class="employee-status">Ends next day</span>@endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="3" class="employee-empty">No upcoming shifts are scheduled.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
                 <section class="employee-card employee-leaves" aria-labelledby="leave-title">
                     <div class="employee-card-heading">
                         <div>
@@ -110,12 +138,13 @@
                             <h2 id="payroll-title">Recent payslips</h2>
                             <p>Your latest payroll records</p>
                         </div>
+                        <a class="employee-leave-link" href="{{ route('my-payslips.index') }}">My Payslips</a>
                     </div>
                     @forelse ($payroll as $pay)
                         <div class="employee-pay-row">
                             <div>
                                 <strong>${{ number_format($pay->net_salary, 2) }}</strong>
-                                <span>{{ \Carbon\Carbon::parse($pay->created_at)->format('M j, Y') }}</span>
+                                <span>{{ isset($pay->week_start) && $pay->week_start ? \Carbon\Carbon::parse($pay->week_start)->format('M j, Y') : (isset($pay->created_at) ? \Carbon\Carbon::parse($pay->created_at)->format('M j, Y') : 'N/A') }}</span>
                             </div>
                             <span class="employee-status employee-status-{{ $pay->payment_status }}">{{ ucfirst($pay->payment_status) }}</span>
                         </div>

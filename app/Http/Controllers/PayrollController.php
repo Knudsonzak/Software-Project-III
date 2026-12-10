@@ -5,21 +5,24 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\Payroll;
 use App\Models\TimeLog;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class PayrollController extends Controller
 {
     public const STANDARD_WEEKLY_HOURS = 40.0;
-    public const OVERTIME_MULTIPLIER = 1.5;
-    public const TAX_RATE = 0.06; // 6% tax deduction
 
-    public function index(): View
+    public const OVERTIME_MULTIPLIER = 1.5;
+
+    public const TAX_RATE = 0.06;
+
+    public function index()
     {
         $employees = Employee::with(['department', 'designation'])->orderBy('name')->get();
         $payrolls = Payroll::with(['employee.department', 'employee.designation'])
@@ -44,11 +47,19 @@ class PayrollController extends Controller
         $rawWeek = $validated['single_week_start'] ?? $validated['week_start'] ?? null;
         $weekStart = $rawWeek
             ? Carbon::parse($rawWeek)->startOfWeek(Carbon::MONDAY)
-            : now()->startOfWeek(Carbon::MONDAY);
+            : now()->startOfWeek(Carbon::MONDAY)->subWeek();
+
+        if (! $weekStart->lt(now()->startOfWeek(Carbon::MONDAY))) {
+            return Redirect::back()
+                ->withInput()
+                ->withErrors([
+                    isset($validated['single_week_start']) ? 'single_week_start' : 'week_start' => 'Payroll can only be generated for a completed week.',
+                ]);
+        }
 
         try {
             $payroll = $this->createWeeklyPayrollForEmployee($employee, $weekStart);
-        } catch (QueryException | Throwable $e) {
+        } catch (QueryException|Throwable $e) {
             return Redirect::back()
                 ->withInput()
                 ->with('error', 'Unable to process payroll record. Please try again.');
@@ -71,7 +82,13 @@ class PayrollController extends Controller
 
         $weekStart = $request->filled('week_start')
             ? Carbon::parse($request->input('week_start'))->startOfWeek(Carbon::MONDAY)
-            : now()->startOfWeek(Carbon::MONDAY);
+            : now()->startOfWeek(Carbon::MONDAY)->subWeek();
+
+        if (! $weekStart->lt(now()->startOfWeek(Carbon::MONDAY))) {
+            return Redirect::back()
+                ->withInput()
+                ->withErrors(['week_start' => 'Payroll can only be generated for a completed week.']);
+        }
 
         $employees = Employee::where('role', 'employee')->get();
         $created = 0;
@@ -93,7 +110,7 @@ class PayrollController extends Controller
         $weekStartDate = $start->toDateString();
 
         $alreadyGenerated = Payroll::where('emp_id', $employee->emp_id)
-            ->where('week_start', $weekStartDate)
+            ->whereDate('week_start', $weekStartDate)
             ->exists();
 
         if ($alreadyGenerated) {
@@ -139,7 +156,7 @@ class PayrollController extends Controller
                 'payment_status' => 'paid',
                 'paid_at' => now(),
             ]);
-        } catch (QueryException | Throwable $e) {
+        } catch (QueryException|Throwable $e) {
             return Redirect::back()
                 ->with('error', 'Unable to update payment status.');
         }
@@ -148,12 +165,16 @@ class PayrollController extends Controller
             ->with('success', 'Payroll marked as paid.');
     }
 
-    public function payslip(Payroll $payroll): View
+    public function payslip(Payroll $payroll): Response
     {
         $payroll->load(['employee.department', 'employee.designation']);
+        $periodDate = $payroll->week_start ?? $payroll->created_at;
+        $filename = $periodDate
+            ? 'payslip-'.$periodDate->format('Y-m-d').'.pdf'
+            : "payslip-{$payroll->payroll_id}.pdf";
 
-        return view('payrolls.payslip', [
-            'payroll' => $payroll,
-        ]);
+        return Pdf::loadView('payrolls.pdf', ['payroll' => $payroll])
+            ->setPaper('a4')
+            ->download($filename);
     }
 }
