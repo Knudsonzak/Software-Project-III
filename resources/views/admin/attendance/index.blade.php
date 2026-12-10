@@ -131,6 +131,15 @@
                             <td>{{ (int) $log->break_minutes }} min</td>
                             <td class="attendance-hours">{{ number_format($log->hours_worked, 2) }}</td>
                             <td>
+                                @if ($log->attendance_status === 'late')
+                                    <span class="badge rounded-pill text-bg-danger">Late &middot; {{ $log->minutes_late }} min</span>
+                                @elseif ($log->attendance_status === 'on_time')
+                                    <span class="badge rounded-pill text-bg-success">On Time</span>
+                                @elseif ($log->attendance_status === 'wrong_day')
+                                    <span class="badge rounded-pill text-bg-warning">Wrong day</span>
+                                @else
+                                    <span class="badge rounded-pill text-bg-warning">Unscheduled</span>
+                                @endif
                                 @if (! $log->clock_out)
                                     <span class="attendance-status attendance-status-active">In progress</span>
                                 @else
@@ -144,6 +153,11 @@
                                             @csrf
                                             @method('PATCH')
                                             <button class="button button-primary attendance-action-button" type="submit">Approve time sheet</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('admin.attendance.reject', ['timeLog' => $log->id] + request()->query()) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button class="button button-danger attendance-action-button" type="submit">Reject time sheet</button>
                                         </form>
                                     </div>
                                 @elseif ($log->clock_out && in_array($log->status, ['approved', 'rejected'], true))

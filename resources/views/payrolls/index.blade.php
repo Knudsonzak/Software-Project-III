@@ -8,7 +8,7 @@
         </p>
         <h1 style="margin: 0;">Payroll Processing</h1>
         <p style="margin: 0.25rem 0 0; color: #64748b;">
-            Automatically calculate weekly employee pay from time logs (1.5× overtime over 40 hrs, 6% tax deduction), mark payments as paid, and open payslips.
+            Weekly payroll uses each employee's annual salary to calculate hourly pay (salary ÷ 2,080), pays 1.5× overtime over 40 hours, and deducts 6% tax. Generate payroll after the week ends, mark it paid, and download PDF payslips.
         </p>
     </div>
 
@@ -26,7 +26,7 @@
                 @csrf
                 <div>
                     <label for="batch_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
-                    <input type="date" name="week_start" id="batch_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <input type="date" name="week_start" id="batch_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->subWeek()->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
                 </div>
                 <button type="submit" class="btn btn-primary">Run Weekly Payroll Now</button>
             </form>
@@ -39,14 +39,14 @@
                         <option value="">-- Select an employee --</option>
                         @foreach($employees as $employee)
                             <option value="{{ $employee->emp_id }}">
-                                {{ $employee->name }} (${{ number_format((float) $employee->salary / 2080, 2) }}/hr)
+                                {{ $employee->name }} (${{ number_format((float) $employee->salary / 2080, 2) }}/hr from annual salary)
                             </option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label for="single_week_start" style="display: block; margin-bottom: 0.35rem; font-weight: 600;">Week Of (Monday)</label>
-                    <input type="date" name="single_week_start" id="single_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    <input type="date" name="single_week_start" id="single_week_start" value="{{ now()->startOfWeek(\Carbon\Carbon::MONDAY)->subWeek()->toDateString() }}" style="padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px;">
                 </div>
                 <button type="submit" class="btn btn-secondary">Calculate Single Employee</button>
             </form>
@@ -61,6 +61,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Employee</th>
+                        <th>Week Of</th>
                         <th>Base Pay</th>
                         <th>Overtime</th>
                         <th>Tax (6%)</th>
@@ -74,6 +75,7 @@
                         <tr>
                             <td>#{{ $payroll->payroll_id }}</td>
                             <td>{{ $payroll->employee->name ?? 'N/A' }}</td>
+                            <td>{{ $payroll->week_start?->format('M j, Y') ?? 'N/A' }}</td>
                             <td>${{ number_format((float) $payroll->base_salary, 2) }}</td>
                             <td>${{ number_format((float) $payroll->overtime_pay, 2) }} ({{ number_format((float) $payroll->overtime_hours, 2) }} hrs)</td>
                             <td>${{ number_format((float) $payroll->deductions, 2) }}</td>
@@ -87,12 +89,12 @@
                                         <button type="submit" class="btn btn-sm btn-success">Pay</button>
                                     </form>
                                 @endif
-                                <a href="{{ route('payrolls.payslip', $payroll) }}" class="btn btn-sm btn-outline-primary">Payslip</a>
+                                <a href="{{ route('payrolls.payslip', $payroll) }}" class="btn btn-sm btn-outline-primary">Download PDF</a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align: center; color: #64748b;">No payroll records found yet.</td>
+                            <td colspan="9" style="text-align: center; color: #64748b;">No payroll records found yet.</td>
                         </tr>
                     @endforelse
                 </tbody>

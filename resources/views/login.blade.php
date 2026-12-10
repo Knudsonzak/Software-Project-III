@@ -29,7 +29,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('signin') }}">
+        <form method="POST" action="/login">
             @csrf
 
             <div class="form-group">

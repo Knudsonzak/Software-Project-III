@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Carbon\Carbon;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 class TimeLog extends Model
@@ -21,6 +21,8 @@ class TimeLog extends Model
         'break_minutes',
         'hours',
         'status',
+        'attendance_status',
+        'minutes_late',
     ];
 
     protected function casts(): array
@@ -29,6 +31,7 @@ class TimeLog extends Model
             'clock_in' => 'datetime',
             'clock_out' => 'datetime',
             'hours' => 'decimal:2',
+            'minutes_late' => 'integer',
         ];
     }
 
@@ -84,9 +87,10 @@ class TimeLog extends Model
         return static::query()
             ->where('emp_id', $employeeId)
             ->whereNotNull('clock_out')
-            ->overlapping($start, $end)
+            ->where('status', '!=', 'rejected')
+            ->where('clock_in', '>=', $start)
+            ->where('clock_in', '<', $end)
             ->get()
-            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($start, $end))
             ->groupBy(fn (TimeLog $log) => $log->clock_in->toDateString())
             ->map(fn (Collection $logs) => $logs->sum(fn (TimeLog $log) => $log->completedHours()));
     }

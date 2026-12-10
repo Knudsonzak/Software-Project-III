@@ -11,6 +11,7 @@
         </div>
         <div class="admin-dashboard-actions">
             <a class="button button-outline" href="{{ route('admin.attendance.index') }}">View attendance</a>
+            <a class="button button-outline" href="{{ route('admin.shifts.index') }}">Manage shifts</a>
             <a class="button button-primary" href="{{ route('admin.leaves.index') }}">Review leave requests</a>
         </div>
     </div>
@@ -35,6 +36,13 @@
                 <div class="hint">Absent today</div>
                 <div class="num">{{ $absent }}</div>
                 <div class="hint">Employees not clocked in today</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat">
+                <div class="hint">Paid payroll</div>
+                <div class="num">${{ number_format($monthPayroll, 2) }}</div>
+                <div class="hint">Net payroll paid this month</div>
             </div>
         </div>
     </div>

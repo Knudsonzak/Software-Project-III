@@ -76,7 +76,18 @@
                                     <td>{{ $log->clock_out ? $log->clock_out->format('M j, Y g:i A') : 'In progress' }}</td>
                                     <td>{{ $log->break_minutes }} min</td>
                                     <td>{{ $log->clock_out ? number_format($log->completedHours(), 2) : '—' }}</td>
-                                    <td>{{ $log->clock_out ? ucfirst($log->status) : 'In progress' }}</td>
+                                    <td>
+                                        @if ($log->attendance_status === 'late')
+                                            <span class="employee-attendance-badge is-late">Late &middot; {{ $log->minutes_late }} min</span>
+                                        @elseif ($log->attendance_status === 'on_time')
+                                            <span class="employee-attendance-badge is-on-time">On Time</span>
+                                        @elseif ($log->attendance_status === 'wrong_day')
+                                            <span class="employee-attendance-badge is-wrong-day">Wrong day</span>
+                                        @else
+                                            <span class="employee-attendance-badge is-unscheduled">Unscheduled</span>
+                                        @endif
+                                        <span class="employee-status">{{ $log->clock_out ? ucfirst($log->status) : 'In progress' }}</span>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" class="employee-empty">No time entries for this month.</td></tr>

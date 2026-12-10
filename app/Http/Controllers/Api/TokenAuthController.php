@@ -7,8 +7,8 @@ use App\Models\Employee;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\PersonalAccessToken;
-
 class TokenAuthController extends Controller
 {
     public function login(Request $request): JsonResponse
@@ -43,13 +43,15 @@ class TokenAuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $token = $request->user()->currentAccessToken();
+        $token = PersonalAccessToken::findToken($request->bearerToken());
 
         if (! $token instanceof PersonalAccessToken) {
             return response()->json(['message' => 'A bearer token is required.'], 400);
         }
 
         $token->delete();
+        $request->user()->tokens()->delete();
+        Auth::forgetGuards();
 
         return response()->json(['message' => 'Logged out successfully.']);
     }

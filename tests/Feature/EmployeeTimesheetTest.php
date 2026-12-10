@@ -93,6 +93,27 @@ class EmployeeTimesheetTest extends TestCase
             ->assertSee('month=2027-01');
     }
 
+    public function test_timesheet_displays_late_badge_with_minutes_late(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $logId = $this->log($employee, '2026-11-24 09:07:00', '2026-11-24 17:00:00', 0, 7.88);
+        DB::table('time_logs')->where('id', $logId)->update([
+            'attendance_status' => 'late',
+            'minutes_late' => 7,
+        ]);
+        $wrongDayLogId = $this->log($employee, '2026-11-25 09:00:00', '2026-11-25 17:00:00', 0, 8);
+        DB::table('time_logs')->where('id', $wrongDayLogId)->update([
+            'attendance_status' => 'wrong_day',
+        ]);
+
+        $this->actingAs($employee)
+            ->get(route('timesheet', ['month' => '2026-11']))
+            ->assertOk()
+            ->assertSee('Late')
+            ->assertSee('7 min')
+            ->assertSee('Wrong day');
+    }
+
     public function test_model_aggregates_only_requested_employee_and_date_range(): void
     {
         $employee = $this->employee('employee@example.com');
