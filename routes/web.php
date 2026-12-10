@@ -17,7 +17,7 @@ Route::get('/', function () {
 
 Route::post('/login', [AuthController::class, 'login'])->name('signin');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'prevent-back-history'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/clock-in', [TimeLogController::class, 'clockIn'])->name('clock-in');
     Route::post('/clock-out', [TimeLogController::class, 'clockOut'])->name('clock-out');

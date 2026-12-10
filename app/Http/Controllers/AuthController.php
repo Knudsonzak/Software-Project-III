@@ -6,6 +6,7 @@ use App\Models\Employee;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -50,6 +51,14 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $employee = Auth::guard('web')->user();
+
+        if ($employee instanceof Employee) {
+            PersonalAccessToken::where('tokenable_type', Employee::class)
+                ->where('tokenable_id', $employee->emp_id)
+                ->delete();
+        }
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
