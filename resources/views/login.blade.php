@@ -16,7 +16,7 @@
 
     <div class="container">
         <div class="logo-section">
-            <div class="logo">Your logo</div>
+            <img class="logo" src="{{ asset('images/smarthr-gradient-group-logo.png') }}" alt="SmartHR">
             <h1>Login</h1>
         </div>
 

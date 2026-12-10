@@ -5,7 +5,9 @@
     $isEmployeeDirectory = request()->is('employees*') && ! $isOwnProfile;
 @endphp
 <aside class="employee-sidebar sidebar">
-    <a class="employee-brand" href="{{ route('dashboard') }}"><span class="employee-brand-mark" aria-hidden="true">✦</span> SmartHR</a>
+    <a class="employee-brand" href="{{ route('dashboard') }}" aria-label="SmartHR dashboard">
+        <img class="employee-brand-logo" src="{{ asset('images/smarthr-gradient-group-logo.png') }}" alt="">
+    </a>
     <div class="employee-identity">
         <img class="employee-avatar" src="{{ auth()->user()->profilePictureUrl() }}" alt="">
         <span><small>{{ $isAdmin ? 'Admin workspace' : 'Employee workspace' }}</small><strong>{{ auth()->user()->name }}</strong></span>
