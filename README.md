@@ -93,6 +93,8 @@ The application will be available at `http://localhost:8000`
 2. Enter your email and password
 3. Click "Sign In"
 
+In the `local` environment only, the login page offers an email-confirmation password reset for testing. No email is sent and knowing an account's email is enough to reset its password; never expose this local environment to untrusted users. The form is unavailable in other environments.
+
 ### Access Employee Features
 - After login, employees can view their dashboard at `/dashboard`
 - The employee dashboard shows only the signed-in employee's time logs, leave requests, and payroll records. Employees can clock in and out from the dashboard.
@@ -113,7 +115,7 @@ The application will be available at `http://localhost:8000`
 ## Known Limitations
 
 - Social login integration is not yet implemented
-- Password reset functionality needs to be completed
+- Secure password reset verification needs to be implemented before deployment
 - Two-factor authentication is not currently available
 - The system currently supports basic role-based access control (employee/admin)
 - Automated payroll calculations require manual configuration
