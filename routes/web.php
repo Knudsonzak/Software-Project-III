@@ -29,6 +29,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('/admin/leaves/{leaveForm}/reject', [AdminLeaveController::class, 'reject'])->name('admin.leaves.reject');
         Route::patch('/admin/leaves/{leaveForm}/status', [AdminLeaveController::class, 'updateStatus'])->name('admin.leaves.status');
         Route::get('/admin/attendance', [TimeLogController::class, 'index'])->name('admin.attendance.index');
+        Route::patch('/admin/attendance/{timeLog}/approve', [TimeLogController::class, 'approve'])->name('admin.attendance.approve');
+        Route::patch('/admin/attendance/{timeLog}/reject', [TimeLogController::class, 'reject'])->name('admin.attendance.reject');
+        Route::patch('/admin/attendance/{timeLog}/pending', [TimeLogController::class, 'returnToPending'])->name('admin.attendance.pending');
         Route::get('/admin/shifts/{shift}/delete', [ShiftController::class, 'confirmDelete'])->name('admin.shifts.confirm-delete');
         Route::resource('admin/shifts', ShiftController::class)
             ->except('show')

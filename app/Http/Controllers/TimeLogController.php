@@ -133,6 +133,18 @@ class TimeLogController extends Controller
         );
     }
 
+    public function reject(Request $request, TimeLog $timeLog): RedirectResponse
+    {
+        return $this->updateTimeLogStatus(
+            $request,
+            $timeLog,
+            ['pending'],
+            'rejected',
+            'Time sheet rejected.',
+            'Only completed pending time sheets can be rejected.'
+        );
+    }
+
     public function returnToPending(Request $request, TimeLog $timeLog): RedirectResponse
     {
         return $this->updateTimeLogStatus(

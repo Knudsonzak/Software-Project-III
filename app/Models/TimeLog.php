@@ -91,7 +91,6 @@ class TimeLog extends Model
             ->where('clock_in', '>=', $start)
             ->where('clock_in', '<', $end)
             ->get()
-            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($start, $end))
             ->groupBy(fn (TimeLog $log) => $log->clock_in->toDateString())
             ->map(fn (Collection $logs) => $logs->sum(fn (TimeLog $log) => $log->completedHours()));
     }

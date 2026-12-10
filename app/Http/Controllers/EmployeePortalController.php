@@ -29,10 +29,10 @@ class EmployeePortalController extends Controller
 
         $logs = TimeLog::query()
             ->where('emp_id', $employeeId)
-            ->overlapping($month, $monthEnd)
-            ->get()
-            ->flatMap(fn (TimeLog $log) => $log->dailyEntries($month, $monthEnd))
-            ->sortByDesc('clock_in');
+            ->where('clock_in', '>=', $month)
+            ->where('clock_in', '<', $monthEnd)
+            ->orderByDesc('clock_in')
+            ->get();
 
         return view('employee-timesheet', [
             'month' => $month,

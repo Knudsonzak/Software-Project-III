@@ -144,7 +144,7 @@
                         <div class="employee-pay-row">
                             <div>
                                 <strong>${{ number_format($pay->net_salary, 2) }}</strong>
-                                <span>{{ $pay->week_start ? \Carbon\Carbon::parse($pay->week_start)->format('M j, Y') : \Carbon\Carbon::parse($pay->created_at)->format('M j, Y') }}</span>
+                                <span>{{ isset($pay->week_start) && $pay->week_start ? \Carbon\Carbon::parse($pay->week_start)->format('M j, Y') : (isset($pay->created_at) ? \Carbon\Carbon::parse($pay->created_at)->format('M j, Y') : 'N/A') }}</span>
                             </div>
                             <span class="employee-status employee-status-{{ $pay->payment_status }}">{{ ucfirst($pay->payment_status) }}</span>
                         </div>

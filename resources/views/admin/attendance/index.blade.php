@@ -154,6 +154,11 @@
                                             @method('PATCH')
                                             <button class="button button-primary attendance-action-button" type="submit">Approve time sheet</button>
                                         </form>
+                                        <form method="POST" action="{{ route('admin.attendance.reject', ['timeLog' => $log->id] + request()->query()) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button class="button button-danger attendance-action-button" type="submit">Reject time sheet</button>
+                                        </form>
                                     </div>
                                 @elseif ($log->clock_out && in_array($log->status, ['approved', 'rejected'], true))
                                     <form method="POST" action="{{ route('admin.attendance.pending', ['timeLog' => $log->id] + request()->query()) }}">
