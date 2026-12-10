@@ -9,6 +9,33 @@ use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
+    public function showPasswordReset()
+    {
+        abort_unless(app()->environment('local', 'testing'), 404);
+
+        return view('forgot-password');
+    }
+
+    public function resetPassword(Request $request)
+    {
+        abort_unless(app()->environment('local', 'testing'), 404);
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $employee = Employee::where('email', $data['email'])->first();
+        if (! $employee) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['email' => 'No account was found for that email address.']);
+        }
+
+        $employee->update(['password' => Hash::make($data['password'])]);
+
+        return redirect()->route('login')->with('status', 'Your password has been updated. You can now sign in.');
+    }
+
     public function login(Request $request)
     {
         $request->validate([

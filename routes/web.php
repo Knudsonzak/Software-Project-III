@@ -17,6 +17,11 @@ Route::get('/', function () {
 
 Route::post('/login', [AuthController::class, 'login'])->name('signin');
 
+Route::middleware(['guest', 'throttle:10,1'])->group(function () {
+    Route::get('/forgot-password', [AuthController::class, 'showPasswordReset'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'resetPassword'])->name('password.update');
+});
+
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/clock-in', [TimeLogController::class, 'clockIn'])->name('clock-in');
