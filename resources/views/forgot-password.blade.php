@@ -9,7 +9,7 @@
 <body class="reset-page">
     <div class="container">
         <div class="logo-section">
-            <div class="logo">SmartHR</div>
+            <img class="logo" src="{{ asset('images/smarthr-gradient-group-logo.png') }}" alt="SmartHR">
             <h1>Reset Password</h1>
         </div>
 

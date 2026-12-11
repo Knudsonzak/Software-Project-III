@@ -4,6 +4,7 @@
 .main-content .page-shell { flex: 1; min-height: 0; }
 .employee-sidebar { display: flex; flex-direction: column; padding: 24px 16px; background: #fff; border-right: 1px solid #eceef2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .employee-brand { display: flex; align-items: center; gap: 9px; color: #202633; font-size: 19px; font-weight: 800; text-decoration: none; }
+.employee-brand-logo { display: block; width: 168px; max-width: 100%; height: 42px; object-fit: contain; object-position: left center; }
 .employee-brand:hover { color: #202633; }
 .employee-brand-mark { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #2672ed; color: #fff; font-size: 17px; }
 .employee-identity { display: flex; align-items: center; gap: 10px; margin: 28px 0 24px; padding: 9px 5px; }
