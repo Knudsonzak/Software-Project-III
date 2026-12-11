@@ -121,11 +121,17 @@ class LoginTest extends TestCase
     public function test_employee_can_log_out_from_the_sidebar(): void
     {
         $employee = $this->createEmployee();
+        $employee->createToken('test-device');
 
-        $this->actingAs($employee, 'web')->get(route('dashboard'))
+        $dashboardResponse = $this->actingAs($employee, 'web')->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Log out')
-            ->assertSee(route('logout'));
+            ->assertSee(route('logout'))
+            ->assertHeader('Pragma', 'no-cache');
+
+        $cacheControl = $dashboardResponse->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('no-cache', $cacheControl);
 
         $this->withSession(['logout_test' => 'present'])
             ->post(route('logout'))
@@ -134,6 +140,9 @@ class LoginTest extends TestCase
 
         $this->assertGuest('web');
         $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_id' => $employee->emp_id,
+        ]);
     }
 
     public function test_json_login_returns_an_employee_token(): void
