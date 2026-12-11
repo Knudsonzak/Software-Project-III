@@ -6,6 +6,7 @@ use App\Models\Shift;
 use App\Models\ShiftDay;
 use App\Models\TimeLog;
 use Carbon\Carbon;
+use Carbon\WeekDay;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,8 @@ class TimeLogController extends Controller
         abort_unless($request->user()?->role === 'admin', 403);
 
         $filters = $request->validate([
+            'range' => ['nullable', Rule::in(['day', 'week', 'month', 'year'])],
+            'reference_date' => ['nullable', 'date'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'employee_id' => [
@@ -31,8 +34,66 @@ class TimeLogController extends Controller
             'department_sort' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
 
-        $startDate = $filters['start_date'] ?? today()->toDateString();
-        $endDate = $filters['end_date'] ?? today()->toDateString();
+        $hasPeriodParameters = isset($filters['range']) || isset($filters['reference_date']);
+        $hasCustomDateRange = ! $hasPeriodParameters
+            && (isset($filters['start_date']) || isset($filters['end_date']));
+
+        if ($hasCustomDateRange) {
+            $range = 'custom';
+            $startDate = $filters['start_date'] ?? today()->toDateString();
+            $endDate = $filters['end_date'] ?? today()->toDateString();
+            $periodStart = Carbon::parse($startDate)->startOfDay();
+            $periodEnd = Carbon::parse($endDate)->endOfDay();
+            $referenceDate = $periodStart->copy();
+            $prevDate = $referenceDate->copy()->subDay()->toDateString();
+            $nextDate = $referenceDate->copy()->addDay()->toDateString();
+            $rangeLabel = $this->dateRangeLabel($periodStart, $periodEnd);
+        } else {
+            $range = $filters['range'] ?? 'day';
+            $referenceDate = Carbon::parse($filters['reference_date'] ?? today())->startOfDay();
+
+            switch ($range) {
+                case 'week':
+                    $periodStart = $referenceDate->copy()->startOfWeek(WeekDay::Monday);
+                    $periodEnd = $referenceDate->copy()->endOfWeek(WeekDay::Sunday);
+                    break;
+                case 'month':
+                    $periodStart = $referenceDate->copy()->startOfMonth();
+                    $periodEnd = $referenceDate->copy()->endOfMonth();
+                    break;
+                case 'year':
+                    $periodStart = $referenceDate->copy()->startOfYear();
+                    $periodEnd = $referenceDate->copy()->endOfYear();
+                    break;
+                default:
+                    $periodStart = $referenceDate->copy()->startOfDay();
+                    $periodEnd = $referenceDate->copy()->endOfDay();
+                    break;
+            }
+
+            $startDate = $periodStart->toDateString();
+            $endDate = $periodEnd->toDateString();
+            $referenceDate = $periodStart->copy();
+            $prevDate = match ($range) {
+                'week' => $periodStart->copy()->subWeek()->toDateString(),
+                'month' => $periodStart->copy()->subMonth()->toDateString(),
+                'year' => $periodStart->copy()->subYear()->toDateString(),
+                default => $periodStart->copy()->subDay()->toDateString(),
+            };
+            $nextDate = match ($range) {
+                'week' => $periodStart->copy()->addWeek()->toDateString(),
+                'month' => $periodStart->copy()->addMonth()->toDateString(),
+                'year' => $periodStart->copy()->addYear()->toDateString(),
+                default => $periodStart->copy()->addDay()->toDateString(),
+            };
+            $rangeLabel = match ($range) {
+                'week' => $this->dateRangeLabel($periodStart, $periodEnd),
+                'month' => $periodStart->format('F Y'),
+                'year' => $periodStart->format('Y'),
+                default => $periodStart->format('F j, Y'),
+            };
+        }
+
         $departmentSort = $filters['department_sort'] ?? null;
 
         $employees = DB::table('employees')
@@ -47,8 +108,8 @@ class TimeLogController extends Controller
             ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
             ->leftJoin('departments', 'departments.department_id', '=', 'employees.department_id')
             ->where('employees.role', 'employee')
-            ->whereDate('time_logs.clock_in', '>=', $startDate)
-            ->whereDate('time_logs.clock_in', '<=', $endDate)
+            ->where('time_logs.clock_in', '>=', $periodStart)
+            ->where('time_logs.clock_in', '<=', $periodEnd)
             ->select([
                 'time_logs.*',
                 'employees.name as employee_name',
@@ -116,9 +177,29 @@ class TimeLogController extends Controller
             'departmentSort' => $departmentSort,
             'startDate' => $startDate,
             'endDate' => $endDate,
+            'range' => $range,
+            'navigationRange' => $range === 'custom' ? 'day' : $range,
+            'referenceDate' => $referenceDate->toDateString(),
+            'prevDate' => $prevDate,
+            'nextDate' => $nextDate,
+            'todayDate' => today()->toDateString(),
+            'rangeLabel' => $rangeLabel,
             'totalHours' => $totalHours,
             'totalEmployees' => $totalEmployees,
         ]);
+    }
+
+    private function dateRangeLabel(Carbon $start, Carbon $end): string
+    {
+        if ($start->isSameDay($end)) {
+            return $start->format('F j, Y');
+        }
+
+        if ($start->format('Y') !== $end->format('Y')) {
+            return $start->format('M j, Y').' – '.$end->format('M j, Y');
+        }
+
+        return $start->format('M j').' – '.$end->format('M j, Y');
     }
 
     public function approve(Request $request, TimeLog $timeLog): RedirectResponse

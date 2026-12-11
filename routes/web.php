@@ -63,7 +63,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', function () {
         return auth()->user()->role === 'admin'
-            ? app(AdminDashboardController::class)->index()
+            ? app(AdminDashboardController::class)->index(request())
             : app(EmployeePortalController::class)->index(request());
     })->name('dashboard');
 
