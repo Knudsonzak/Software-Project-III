@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Employee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -107,6 +108,61 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Taylor Employee');
     }
 
+    public function test_attendance_chart_can_navigate_calendar_ranges(): void
+    {
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $admin = $this->createAdmin();
+        $alice = $this->createEmployee('alice@example.com');
+        $bob = $this->createEmployee('bob@example.com');
+        $outsideEmployee = $this->createEmployee('outside@example.com');
+
+        foreach ([
+            [$alice, '2026-12-07 08:00:00'],
+            [$bob, '2026-12-13 08:00:00'],
+            [$outsideEmployee, '2026-12-14 08:00:00'],
+        ] as [$employee, $clockIn]) {
+            DB::table('time_logs')->insert([
+                'emp_id' => $employee->emp_id,
+                'clock_in' => $clockIn,
+                'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('dashboard', ['range' => 'week', 'reference_date' => '2026-12-10']))
+            ->assertOk()
+            ->assertViewHas('rangeLabel', 'Dec 7 – Dec 13, 2026')
+            ->assertViewHas('attendanceTrend', function ($trend): bool {
+                return $trend->count() === 7
+                    && $trend->first()['value'] === 1
+                    && $trend->last()['value'] === 1;
+            })
+            ->assertSee(route('dashboard', ['range' => 'week', 'reference_date' => '2026-11-30']));
+
+        $this->actingAs($admin)
+            ->get(route('dashboard', ['range' => 'day', 'reference_date' => '2026-12-07']))
+            ->assertOk()
+            ->assertViewHas('rangeLabel', 'December 7, 2026')
+            ->assertViewHas('attendanceTrend', fn ($trend) => $trend->count() === 1);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard', ['range' => 'month', 'reference_date' => '2026-12-10']))
+            ->assertOk()
+            ->assertViewHas('rangeLabel', 'December 2026')
+            ->assertViewHas('attendanceTrend', fn ($trend) => $trend->count() === 31)
+            ->assertSee(route('dashboard', ['range' => 'month', 'reference_date' => '2026-12-10']));
+
+        $this->actingAs($admin)
+            ->get(route('dashboard', ['range' => 'year', 'reference_date' => '2026-06-15']))
+            ->assertOk()
+            ->assertViewHas('rangeLabel', '2026')
+            ->assertViewHas('attendanceTrend', fn ($trend) => $trend->count() === 12);
+
+        Carbon::setTestNow();
+    }
+
     public function test_employee_does_not_see_admin_dashboard_metrics(): void
     {
         $employee = Employee::create([
@@ -131,6 +187,17 @@ class AdminDashboardTest extends TestCase
             'password' => 'password123',
             'salary' => 50000,
             'role' => 'admin',
+        ]);
+    }
+
+    private function createEmployee(string $email): Employee
+    {
+        return Employee::create([
+            'name' => 'Test Employee',
+            'email' => $email,
+            'password' => 'password123',
+            'salary' => 50000,
+            'role' => 'employee',
         ]);
     }
 }

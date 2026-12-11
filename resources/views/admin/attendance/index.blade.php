@@ -11,6 +11,33 @@
         </div>
     </div>
 
+    @php
+        $attendanceNavigationQuery = request()->except(['start_date', 'end_date', 'page', 'range', 'reference_date']);
+    @endphp
+    <section class="panel attendance-range-panel" aria-label="Attendance period">
+        <div class="attendance-range-toolbar">
+            <div class="btn-group attendance-range-selector" role="group" aria-label="Attendance timeframe">
+                @foreach (['day' => 'Day', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year'] as $rangeOption => $rangeName)
+                    <a
+                        class="btn btn-sm {{ $range === $rangeOption ? 'btn-primary' : 'btn-outline-primary' }}"
+                        href="{{ route('admin.attendance.index', $attendanceNavigationQuery + ['range' => $rangeOption, 'reference_date' => $referenceDate]) }}"
+                        @if ($range === $rangeOption) aria-current="true" @endif
+                    >{{ $rangeName }}</a>
+                @endforeach
+            </div>
+            <nav class="attendance-period-navigation" aria-label="Attendance period navigation">
+                <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attendance.index', $attendanceNavigationQuery + ['range' => $navigationRange, 'reference_date' => $prevDate]) }}">
+                    <span aria-hidden="true">&lt;</span> Previous
+                </a>
+                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.attendance.index', $attendanceNavigationQuery + ['range' => $navigationRange, 'reference_date' => $todayDate]) }}">Today</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.attendance.index', $attendanceNavigationQuery + ['range' => $navigationRange, 'reference_date' => $nextDate]) }}">
+                    Next <span aria-hidden="true">&gt;</span>
+                </a>
+            </nav>
+        </div>
+        <h2 class="attendance-range-label">{{ $rangeLabel }}</h2>
+    </section>
+
     @if ($errors->any())
         <div class="notice notice-error" role="alert">
             <ul>
@@ -71,7 +98,7 @@
             <div class="stat attendance-summary-card">
                 <div class="hint">Matching time entries</div>
                 <div class="num">{{ number_format($attendanceLogs->total()) }}</div>
-                <div class="hint">{{ $startDate === $endDate ? \Carbon\Carbon::parse($startDate)->format('M j, Y') : \Carbon\Carbon::parse($startDate)->format('M j') . ' – ' . \Carbon\Carbon::parse($endDate)->format('M j, Y') }}</div>
+                <div class="hint">{{ $rangeLabel }}</div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-4">
