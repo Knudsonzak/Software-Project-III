@@ -50,8 +50,36 @@
     <div class="row g-4 mb-4">
         <div class="col-xl-7">
             <section class="panel">
-                <h2>Attendance trend &middot; last 7 days</h2>
-                <div class="chart-wrap"><canvas id="attendanceChart" aria-label="Attendance trend over the last seven days" role="img"></canvas></div>
+                @php
+                    $dashboardRangeQuery = request()->except(['range', 'reference_date', 'page']);
+                @endphp
+                <div class="attendance-range-toolbar mb-3">
+                    <div class="d-flex flex-column gap-2">
+                        <h2 class="mb-0">Attendance trend</h2>
+                        <div class="attendance-range-label mt-0">{{ $rangeLabel }}</div>
+                    </div>
+                    <div class="d-flex flex-column align-items-start align-items-md-end gap-2">
+                        <div class="btn-group attendance-range-selector" role="group" aria-label="Attendance chart timeframe">
+                            @foreach (['day' => 'Day', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year'] as $rangeOption => $rangeName)
+                                <a
+                                    class="btn btn-sm {{ $range === $rangeOption ? 'btn-primary' : 'btn-outline-primary' }}"
+                                    href="{{ route('dashboard', $dashboardRangeQuery + ['range' => $rangeOption, 'reference_date' => $referenceDate]) }}"
+                                    @if ($range === $rangeOption) aria-current="true" @endif
+                                >{{ $rangeName }}</a>
+                            @endforeach
+                        </div>
+                        <nav class="attendance-period-navigation" aria-label="Attendance chart period navigation">
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('dashboard', $dashboardRangeQuery + ['range' => $range, 'reference_date' => $prevDate]) }}">
+                                <span aria-hidden="true">&lt;</span> Previous
+                            </a>
+                            <a class="btn btn-sm btn-outline-primary" href="{{ route('dashboard', $dashboardRangeQuery + ['range' => $range, 'reference_date' => $todayDate]) }}">Today</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('dashboard', $dashboardRangeQuery + ['range' => $range, 'reference_date' => $nextDate]) }}">
+                                Next <span aria-hidden="true">&gt;</span>
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+                <div class="chart-wrap"><canvas id="attendanceChart" aria-label="Attendance trend for {{ $rangeLabel }}" role="img"></canvas></div>
             </section>
         </div>
         <div class="col-xl-5">

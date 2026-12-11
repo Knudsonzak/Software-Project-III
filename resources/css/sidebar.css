@@ -1,9 +1,11 @@
 .employee-portal { min-height: 100vh; padding: 32px; background: #e8edf5; color: #242a36; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .employee-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 64px); max-width: 1540px; margin: auto; overflow: hidden; border: 7px solid #f1f4f8; border-radius: 24px; background: #f5f6f9; box-shadow: 0 15px 50px rgba(34, 48, 68, .08); }
+.employee-main { min-width: 0; padding: 32px; }
 .main-content { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
 .main-content .page-shell { flex: 1; min-height: 0; }
 .employee-sidebar { display: flex; flex-direction: column; padding: 24px 16px; background: #fff; border-right: 1px solid #eceef2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .employee-brand { display: flex; align-items: center; gap: 9px; color: #202633; font-size: 19px; font-weight: 800; text-decoration: none; }
+.employee-brand-logo { display: block; width: 168px; max-width: 100%; height: 42px; object-fit: contain; object-position: left center; }
 .employee-brand:hover { color: #202633; }
 .employee-brand-mark { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #2672ed; color: #fff; font-size: 17px; }
 .employee-identity { display: flex; align-items: center; gap: 10px; margin: 28px 0 24px; padding: 9px 5px; }
@@ -19,10 +21,16 @@ img.employee-avatar { object-fit: cover; }
 .employee-nav-item.is-disabled { color: #9aa2ad; }
 .employee-logout { background: transparent; text-align: left; cursor: pointer; }
 .employee-sidebar-footer { margin-top: auto; padding: 24px 8px 0; color: #a0a8b3; font-size: 11px; }
+@media (max-width: 900px) {
+    .employee-portal { padding: 20px; }
+    .employee-shell { min-height: calc(100vh - 40px); }
+    .employee-main { padding: 24px; }
+}
 @media (max-width: 700px) {
     .employee-portal { padding: 12px; }
     .employee-shell { grid-template-columns: 1fr; min-height: calc(100vh - 24px); border-width: 4px; border-radius: 16px; }
     .employee-sidebar { padding: 16px; }
+    .employee-main { padding: 20px 16px; }
     .employee-identity { margin: 12px 0; }
     .employee-nav { flex-direction: row; flex-wrap: wrap; }
     .employee-nav-item { width: auto; }

@@ -2,13 +2,64 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
+use Carbon\WeekDay;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminDashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $today = today();
+        $filters = $request->validate([
+            'range' => ['nullable', Rule::in(['day', 'week', 'month', 'year'])],
+            'reference_date' => ['nullable', 'date'],
+        ]);
+        $range = $filters['range'] ?? 'week';
+        $referenceDate = Carbon::parse($filters['reference_date'] ?? $today)->startOfDay();
+
+        switch ($range) {
+            case 'day':
+                $periodStart = $referenceDate->copy()->startOfDay();
+                $periodEnd = $referenceDate->copy()->endOfDay();
+                break;
+            case 'month':
+                $periodStart = $referenceDate->copy()->startOfMonth();
+                $periodEnd = $referenceDate->copy()->endOfMonth();
+                break;
+            case 'year':
+                $periodStart = $referenceDate->copy()->startOfYear();
+                $periodEnd = $referenceDate->copy()->endOfYear();
+                break;
+            default:
+                $range = 'week';
+                $periodStart = $referenceDate->copy()->startOfWeek(WeekDay::Monday);
+                $periodEnd = $referenceDate->copy()->endOfWeek(WeekDay::Sunday);
+                break;
+        }
+
+        $referenceDate = $periodStart->copy();
+        $prevDate = match ($range) {
+            'week' => $periodStart->copy()->subWeek()->toDateString(),
+            'month' => $periodStart->copy()->subMonth()->toDateString(),
+            'year' => $periodStart->copy()->subYear()->toDateString(),
+            default => $periodStart->copy()->subDay()->toDateString(),
+        };
+        $nextDate = match ($range) {
+            'week' => $periodStart->copy()->addWeek()->toDateString(),
+            'month' => $periodStart->copy()->addMonth()->toDateString(),
+            'year' => $periodStart->copy()->addYear()->toDateString(),
+            default => $periodStart->copy()->addDay()->toDateString(),
+        };
+        $rangeLabel = match ($range) {
+            'week' => $this->dateRangeLabel($periodStart, $periodEnd),
+            'month' => $periodStart->format('F Y'),
+            'year' => $periodStart->format('Y'),
+            default => $periodStart->format('F j, Y'),
+        };
+
         $employeeCount = DB::table('employees')->where('role', 'employee')->count();
         $present = DB::table('time_logs')
             ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
@@ -18,19 +69,32 @@ class AdminDashboardController extends Controller
             ->count('time_logs.emp_id');
         $absent = max(0, $employeeCount - $present);
 
-        $attendanceTrend = collect(range(6, 0))->map(function ($daysAgo) {
-            $date = today()->subDays($daysAgo);
+        $attendanceByDate = DB::table('time_logs')
+            ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
+            ->where('employees.role', 'employee')
+            ->whereBetween('time_logs.clock_in', [$periodStart, $periodEnd])
+            ->selectRaw('DATE(time_logs.clock_in) as attendance_date')
+            ->addSelect('time_logs.emp_id')
+            ->distinct()
+            ->get()
+            ->groupBy(fn ($log) => Carbon::parse($log->attendance_date)->format($range === 'year' ? 'Y-m' : 'Y-m-d'))
+            ->map(fn ($logs) => $logs->count());
 
-            return [
-                'label' => $date->format('D'),
-                'value' => DB::table('time_logs')
-                    ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
-                    ->where('employees.role', 'employee')
-                    ->whereDate('clock_in', $date)
-                    ->distinct()
-                    ->count('time_logs.emp_id'),
-            ];
-        });
+        $attendanceTrend = collect();
+        $cursor = $periodStart->copy()->startOfDay();
+        while ($cursor->lte($periodEnd)) {
+            $bucketKey = $cursor->format($range === 'year' ? 'Y-m' : 'Y-m-d');
+            $attendanceTrend->push([
+                'label' => $cursor->format($range === 'year' ? 'M' : 'D, M j'),
+                'value' => (int) $attendanceByDate->get($bucketKey, 0),
+            ]);
+
+            if ($range === 'year') {
+                $cursor->addMonth();
+            } else {
+                $cursor->addDay();
+            }
+        }
 
         $payrollTrend = collect(range(5, 0))->map(function ($monthsAgo) {
             $date = today()->startOfMonth()->subMonths($monthsAgo);
@@ -56,6 +120,12 @@ class AdminDashboardController extends Controller
                 ->whereMonth('paid_at', $today->month)
                 ->sum('net_salary'),
             'attendanceTrend' => $attendanceTrend,
+            'range' => $range,
+            'referenceDate' => $referenceDate->toDateString(),
+            'prevDate' => $prevDate,
+            'nextDate' => $nextDate,
+            'todayDate' => $today->toDateString(),
+            'rangeLabel' => $rangeLabel,
             'departments' => DB::table('employees')
                 ->leftJoin('departments', 'employees.department_id', '=', 'departments.department_id')
                 ->where('employees.role', 'employee')
@@ -71,5 +141,14 @@ class AdminDashboardController extends Controller
                 ->limit(6)
                 ->get(),
         ]);
+    }
+
+    private function dateRangeLabel(Carbon $start, Carbon $end): string
+    {
+        if ($start->format('Y') !== $end->format('Y')) {
+            return $start->format('M j, Y').' – '.$end->format('M j, Y');
+        }
+
+        return $start->format('M j').' – '.$end->format('M j, Y');
     }
 }

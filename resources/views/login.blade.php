@@ -16,10 +16,13 @@
 
     <div class="container">
         <div class="logo-section">
-            <div class="logo">Your logo</div>
+            <img class="logo" src="{{ asset('images/smarthr-gradient-group-logo.png') }}" alt="SmartHR">
             <h1>Login</h1>
         </div>
 
+        @if (session('status'))
+            <div class="success-message" role="status">{{ session('status') }}</div>
+        @endif
         @if ($errors->any())
             <div class="error-message">
                 {{ $errors->first('email') }}
@@ -53,9 +56,11 @@
                 >
             </div>
 
-            <div class="forgot-password">
-                <a href="#">Forgot Password?</a>
-            </div>
+            @if (app()->environment('local', 'testing'))
+                <div class="forgot-password">
+                    <a href="{{ route('password.request') }}">Forgot Password?</a>
+                </div>
+            @endif
 
             <button type="submit" class="sign-in-btn">Sign In</button>
         </form>

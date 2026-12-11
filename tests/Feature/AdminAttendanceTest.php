@@ -60,6 +60,95 @@ class AdminAttendanceTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_admin_can_filter_attendance_by_each_calendar_period(): void
+    {
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $admin = $this->employee('admin@example.com', 'admin');
+        $alice = $this->employee('alice@example.com', 'employee', 'Alice Employee');
+
+        foreach ([
+            '2025-12-31 23:59:59',
+            '2026-01-01 00:00:00',
+            '2026-12-01 00:00:00',
+            '2026-12-07 00:00:00',
+            '2026-12-10 08:00:00',
+            '2026-12-10 23:59:59',
+            '2026-12-13 23:59:59',
+            '2026-12-14 00:00:00',
+            '2026-12-31 23:59:59',
+            '2027-01-01 00:00:00',
+        ] as $clockIn) {
+            $this->insertLog($alice, $clockIn, null, 0, null);
+        }
+
+        foreach ([
+            'day' => ['December 10, 2026', 2],
+            'week' => ['Dec 7 – Dec 13, 2026', 4],
+            'month' => ['December 2026', 7],
+            'year' => ['2026', 8],
+        ] as $range => [$label, $matchingLogs]) {
+            $this->actingAs($admin)
+                ->get(route('admin.attendance.index', [
+                    'range' => $range,
+                    'reference_date' => '2026-12-10',
+                ]))
+                ->assertOk()
+                ->assertViewHas('rangeLabel', $label)
+                ->assertViewHas('attendanceLogs', fn ($logs) => $logs->total() === $matchingLogs);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', [
+                'range' => 'week',
+                'reference_date' => '2027-01-01',
+            ]))
+            ->assertOk()
+            ->assertViewHas('rangeLabel', 'Dec 28, 2026 – Jan 3, 2027');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_period_navigation_steps_by_month_and_preserves_employee_filter(): void
+    {
+        Carbon::setTestNow('2026-03-18 12:00:00');
+        $admin = $this->employee('admin@example.com', 'admin');
+        $alice = $this->employee('alice@example.com', 'employee', 'Alice Employee');
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', [
+                'range' => 'month',
+                'reference_date' => '2026-03-18',
+                'employee_id' => $alice->emp_id,
+            ]))
+            ->assertOk()
+            ->assertSee(route('admin.attendance.index', [
+                'employee_id' => $alice->emp_id,
+                'range' => 'month',
+                'reference_date' => '2026-02-01',
+            ]))
+            ->assertSee(route('admin.attendance.index', [
+                'employee_id' => $alice->emp_id,
+                'range' => 'month',
+                'reference_date' => '2026-04-01',
+            ]))
+            ->assertSee(route('admin.attendance.index', [
+                'employee_id' => $alice->emp_id,
+                'range' => 'month',
+                'reference_date' => '2026-03-18',
+            ]));
+
+        $this->actingAs($admin)
+            ->get(route('admin.attendance.index', [
+                'range' => 'month',
+                'reference_date' => '2026-02-01',
+                'employee_id' => $alice->emp_id,
+            ]))
+            ->assertOk()
+            ->assertViewHas('rangeLabel', 'February 2026');
+
+        Carbon::setTestNow();
+    }
+
     public function test_admin_can_approve_a_completed_pending_time_sheet(): void
     {
         Carbon::setTestNow('2026-11-24 12:00:00');
@@ -249,7 +338,10 @@ class AdminAttendanceTest extends TestCase
         $employee = $this->employee('employee@example.com');
 
         $this->actingAs($employee)
-            ->get(route('admin.attendance.index'))
+            ->get(route('admin.attendance.index', [
+                'range' => 'week',
+                'reference_date' => '2026-12-10',
+            ]))
             ->assertForbidden();
     }
 
