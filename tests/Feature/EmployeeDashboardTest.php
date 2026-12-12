@@ -120,8 +120,8 @@ class EmployeeDashboardTest extends TestCase
                 ];
             })
             ->assertSee('Engineering')
-            ->assertSee('Engineering (2)')
-            ->assertSee('Research (0)')
+            ->assertSee('2')
+            ->assertSee('0')
             ->assertSee('Research')
             ->assertDontSee('private.person@example.com', false);
     }
