@@ -88,6 +88,44 @@ class EmployeeDashboardTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_dashboard_shows_aggregate_department_counts_including_empty_departments(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $other = $this->employee('private.person@example.com');
+        $engineeringId = DB::table('departments')->insertGetId([
+            'department_name' => 'Engineering',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'department_id');
+        $emptyDepartmentId = DB::table('departments')->insertGetId([
+            'department_name' => 'Research',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'department_id');
+        DB::table('employees')->where('emp_id', $employee->emp_id)->update(['department_id' => $engineeringId]);
+        DB::table('employees')->where('emp_id', $other->emp_id)->update(['department_id' => $engineeringId]);
+
+        $response = $this->actingAs($employee)->get(route('dashboard'));
+
+        $response->assertOk()
+            ->assertViewHas('departments', function ($departments) use ($engineeringId, $emptyDepartmentId) {
+                return $departments->mapWithKeys(fn ($department) => [
+                    $department->department_id => [
+                        'name' => $department->department_name,
+                        'count' => $department->employees_count,
+                    ],
+                ])->all() === [
+                    $engineeringId => ['name' => 'Engineering', 'count' => 2],
+                    $emptyDepartmentId => ['name' => 'Research', 'count' => 0],
+                ];
+            })
+            ->assertSee('Engineering')
+            ->assertSee('Engineering (2)')
+            ->assertSee('Research (0)')
+            ->assertSee('Research')
+            ->assertDontSee('private.person@example.com', false);
+    }
+
     public function test_employee_can_clock_in_and_out_and_dashboard_shows_a_live_timer(): void
     {
         Carbon::setTestNow('2026-11-20 08:00:00');

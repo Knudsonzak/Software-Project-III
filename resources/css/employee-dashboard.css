@@ -33,6 +33,12 @@
 .employee-attendance-badge.is-unscheduled { background: #fff2d6; color: #9b6707; }
 .employee-attendance-badge.is-wrong-day { background: #ffe4c7; color: #9a4f08; }
 .employee-schedule { grid-column: 1 / -1; }
+.employee-departments { grid-column: 1 / -1; }
+.employee-department-chart-viewport { max-height: 440px; overflow-y: auto; }
+.employee-department-chart { position: relative; min-width: 0; width: 100%; }
+.employee-department-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px 16px; margin: 18px 0 0; padding: 0; list-style: none; }
+.employee-department-legend li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; background: #f8f9fb; color: #48515e; font-size: 12px; }
+.employee-department-legend li span { overflow-wrap: anywhere; color: #303745; font-variant-numeric: tabular-nums; }
 .employee-gauge { position: relative; width: 200px; height: 110px; margin: 28px auto 22px; overflow: hidden; }
 .employee-gauge::before { position: absolute; inset: 0 0 auto; height: 200px; border: 14px solid #e5efff; border-top-color: #2672ed; border-left-color: #2672ed; border-radius: 50%; content: ""; transform: rotate(45deg); }
 .employee-gauge-center { position: absolute; inset: 55px 0 auto; text-align: center; }
