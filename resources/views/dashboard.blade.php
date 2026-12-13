@@ -162,7 +162,22 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } }
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            generateLabels(chart) {
+                                const labels = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+                                const values = chart.data.datasets[0].data;
+
+                                return labels.map(label => ({
+                                    ...label,
+                                    text: `${chart.data.labels[label.index]} (${values[label.index] ?? 0})`
+                                }));
+                            }
+                        }
+                    }
+                }
             }
         });
 
