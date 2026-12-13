@@ -93,7 +93,10 @@
                         </div>
                         <ul class="employee-department-legend" aria-label="Employee count by department">
                             @foreach ($departments as $department)
-                                <li><span>{{ $department->department_name }} ({{ $department->employees_count }})</span></li>
+                                <li>
+                                    <span>{{ $department->department_name }}</span>
+                                    <strong>{{ $department->employees_count }}</strong>
+                                </li>
                             @endforeach
                         </ul>
                     @endif
