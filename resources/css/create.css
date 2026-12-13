@@ -1,2 +1,4 @@
 @import "./base.css";
 @import "./form.css";
+
+.employee-create-form .form-card { max-width: none; }
