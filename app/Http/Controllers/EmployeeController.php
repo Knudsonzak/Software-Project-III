@@ -149,7 +149,7 @@ class EmployeeController extends Controller
 
     public function updateOwnPicture(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->role === 'employee', 403);
+        abort_unless(\in_array($request->user()->role, ['employee', 'admin'], true), 403);
 
         $request->validate([
             'profile_picture' => $this->pictureRules('required'),

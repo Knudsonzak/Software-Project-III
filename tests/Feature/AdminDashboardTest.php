@@ -23,7 +23,8 @@ class AdminDashboardTest extends TestCase
                 ->assertSee(route('admin.attendance.index'))
                 ->assertSee(route('admin.leaves.index'))
                 ->assertSee(route('logout'))
-                ->assertDontSee('My profile')
+                ->assertSee('My profile')
+                ->assertSee(route('employees.show', $admin))
                 ->assertDontSee(route('timesheet'));
         }
         $directory = $this->get(route('employees.index'));

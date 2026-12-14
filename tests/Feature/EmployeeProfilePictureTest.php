@@ -26,7 +26,7 @@ class EmployeeProfilePictureTest extends TestCase
         $employee = Employee::where('email', 'new@example.com')->firstOrFail();
         $this->assertStringStartsWith('profile_pictures/', $employee->profile_picture);
         Storage::disk('public')->assertExists($employee->profile_picture);
-        $url = Storage::disk('public')->url($employee->profile_picture);
+        $url = asset('storage/'.$employee->profile_picture);
         $this->get(route('employees.show', $employee))->assertOk()->assertSee($url);
         $this->actingAs($employee)->get(route('dashboard'))->assertOk()->assertSee($url);
         $this->get(route('employees.show', $employee))->assertOk()->assertSee($url)->assertDontSee('Edit employee');
@@ -160,19 +160,56 @@ class EmployeeProfilePictureTest extends TestCase
         $this->assertNull($other->fresh()->profile_picture);
         Storage::disk('public')->assertExists($new);
         Storage::disk('public')->assertMissing($old);
-        $this->get(route('dashboard'))->assertSee(Storage::disk('public')->url($new));
-
+        $pictureUrl = asset('storage/'.$new);
+        $this->get(route('dashboard'))->assertSee($pictureUrl);
         $admin = $this->employee('admin@example.com', 'admin');
         $this->actingAs($admin)->get(route('employees.index'))
             ->assertOk()
             ->assertSeeInOrder([
-                '<img class="avatar" src="'.Storage::disk('public')->url($new).'" alt="">',
+                '<img class="avatar" src="'.$pictureUrl.'" alt="">',
                 $employee->email,
             ], false)
             ->assertSee('<img class="avatar" src="'.asset('images/default-avatar.svg').'" alt="">', false)
-            ->assertDontSee(Storage::disk('public')->url($old));
+            ->assertDontSee(asset('storage/'.$old));
         $this->get(route('employees.show', $employee))
-            ->assertOk()->assertSee(Storage::disk('public')->url($new));
+            ->assertOk()->assertSee($pictureUrl);
+    }
+
+    public function test_admin_can_open_their_profile_and_update_their_own_picture(): void
+    {
+        Storage::fake('public');
+        $admin = $this->employee('admin@example.com', 'admin');
+        $other = $this->employee('employee@example.com');
+        $profileUrl = route('employees.show', $admin);
+
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertOk()->assertSee('My profile')->assertSee($profileUrl);
+        $this->get($profileUrl)
+            ->assertOk()->assertSee('Update profile picture')
+            ->assertSee('class="employee-nav-item is-active" href="'.$profileUrl.'"', false)
+            ->assertSee('enctype="multipart/form-data"', false);
+
+        $this->post(route('profile.picture.update'), ['profile_picture' => $this->image()])
+            ->assertRedirect($profileUrl)->assertSessionHas('success', 'Profile picture updated.');
+
+        $picture = $admin->fresh()->profile_picture;
+        $this->assertSame('admin', $admin->fresh()->role);
+        $this->assertNull($other->fresh()->profile_picture);
+        Storage::disk('public')->assertExists($picture);
+        $this->get(route('dashboard'))->assertSee(asset('storage/'.$picture));
+    }
+
+    public function test_profile_picture_url_uses_the_current_request_host_and_port(): void
+    {
+        Storage::fake('public');
+        $employee = $this->employee('employee@example.com');
+        $picture = $this->image()->store('profile_pictures', 'public');
+        $employee->update(['profile_picture' => $picture]);
+
+        $this->actingAs($employee)
+            ->get('http://127.0.0.1:8000/dashboard')
+            ->assertOk()
+            ->assertSee('src="http://127.0.0.1:8000/storage/'.$picture.'"', false);
     }
 
     public function test_self_upload_rejects_invalid_files_and_requires_authentication(): void
@@ -195,8 +232,6 @@ class EmployeeProfilePictureTest extends TestCase
         }
 
         $this->actingAs($employee)->post(route('profile.picture.update'), [])->assertSessionHasErrors('profile_picture');
-        $admin = $this->employee('admin@example.com', 'admin');
-        $this->actingAs($admin)->post(route('profile.picture.update'), ['profile_picture' => $this->image()])->assertForbidden();
     }
 
     private function employee(string $email, string $role = 'employee'): Employee

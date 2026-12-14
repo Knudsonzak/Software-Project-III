@@ -52,7 +52,7 @@
         </div>
     </section>
 
-    @if (auth()->user()->role === 'employee' && auth()->user()->emp_id === $employee->emp_id)
+    @if ((int) auth()->id() === (int) $employee->emp_id)
         <section class="card profile-picture-section" aria-labelledby="picture-title">
             <h2 id="picture-title">Update profile picture</h2>
             <p>JPEG, PNG or WebP, up to 2 MB.</p>
@@ -85,7 +85,7 @@
 @endsection
 
 @section('scripts')
-    @if (auth()->user()->role === 'employee' && auth()->user()->emp_id === $employee->emp_id)
+    @if ((int) auth()->id() === (int) $employee->emp_id)
         <script>
             const dropZone = document.getElementById('profile-picture-drop');
             const pictureInput = document.getElementById('profile_picture');

@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 
 class Employee extends Authenticatable
@@ -64,7 +63,7 @@ class Employee extends Authenticatable
     public function profilePictureUrl(): string
     {
         return $this->profile_picture
-            ? Storage::disk('public')->url($this->profile_picture)
+            ? asset('storage/'.$this->profile_picture)
             : asset('images/default-avatar.svg');
     }
 }

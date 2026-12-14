@@ -1,6 +1,6 @@
 @php
     $isAdmin = auth()->user()->role === 'admin';
-    $isOwnProfile = ! $isAdmin && request()->routeIs('employees.show')
+    $isOwnProfile = request()->routeIs('employees.show')
         && (int) request()->route('employee')->emp_id === (int) auth()->id();
     $isEmployeeDirectory = request()->is('employees*') && ! $isOwnProfile;
 @endphp
@@ -15,7 +15,8 @@
     <nav class="employee-nav" aria-label="Employee navigation">
         <a class="employee-nav-item {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif><span aria-hidden="true">▦</span> Dashboard</a>
         @if ($isAdmin)
-            <a class="employee-nav-item {{ request()->is('employees*') ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if (request()->is('employees*')) aria-current="page" @endif><span aria-hidden="true">♙</span> Employees</a>
+            <a class="employee-nav-item {{ $isEmployeeDirectory ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if ($isEmployeeDirectory) aria-current="page" @endif><span aria-hidden="true">♙</span> Employees</a>
+            <a class="employee-nav-item {{ $isOwnProfile ? 'is-active' : '' }}" href="{{ route('employees.show', auth()->user()) }}" @if ($isOwnProfile) aria-current="page" @endif><span aria-hidden="true">●</span> My profile</a>
             <a class="employee-nav-item {{ request()->is('admin/shifts*') ? 'is-active' : '' }}" href="{{ route('admin.shifts.index') }}" @if (request()->is('admin/shifts*')) aria-current="page" @endif><span aria-hidden="true">▣</span> Shift schedule</a>
             <a class="employee-nav-item {{ request()->is('admin/attendance*') ? 'is-active' : '' }}" href="{{ route('admin.attendance.index') }}" @if (request()->is('admin/attendance*')) aria-current="page" @endif><span aria-hidden="true">◷</span> Attendance</a>
             <a class="employee-nav-item {{ request()->routeIs('payrolls.*') ? 'is-active' : '' }}" href="{{ route('payrolls.index') }}" @if (request()->routeIs('payrolls.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Payroll</a>
