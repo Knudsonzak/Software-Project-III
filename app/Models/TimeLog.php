@@ -53,7 +53,7 @@ class TimeLog extends Model
         $clockIn = $this->clock_in;
         $clockOut = $this->clock_out ?? $asOf;
 
-        if ($clockOut === null || $clockOut->lte($clockIn) || $clockOut->lte($clockIn->copy()->startOfDay()->addDay())) {
+        if ($clockOut === null || $clockOut->lte($clockIn)) {
             return $clockIn->gte($start) && $clockIn->lt($end) ? [$this] : [];
         }
 
@@ -84,15 +84,35 @@ class TimeLog extends Model
 
     public static function dailyHoursFor(int $employeeId, CarbonInterface $start, CarbonInterface $end): Collection
     {
-        return static::query()
+        $timezone = config('app.display_timezone', 'America/New_York');
+        $localStart = Carbon::createFromFormat('Y-m-d H:i:s', $start->toDateString().' 00:00:00', $timezone);
+        $localEnd = Carbon::createFromFormat('Y-m-d H:i:s', $end->toDateString().' 00:00:00', $timezone);
+        $utcStart = $localStart->copy()->utc();
+        $utcEnd = $localEnd->copy()->utc();
+
+        $logs = static::query()
             ->where('emp_id', $employeeId)
             ->whereNotNull('clock_out')
             ->where('status', '!=', 'rejected')
-            ->where('clock_in', '>=', $start)
-            ->where('clock_in', '<', $end)
-            ->get()
-            ->groupBy(fn (TimeLog $log) => $log->clock_in->toDateString())
-            ->map(fn (Collection $logs) => $logs->sum(fn (TimeLog $log) => $log->completedHours()));
+            ->where('clock_in', '<', $utcEnd)
+            ->where('clock_out', '>', $utcStart)
+            ->get();
+
+        $hoursByDate = [];
+
+        foreach ($logs as $log) {
+            $localLog = clone $log;
+            $localLog->clock_in = $log->clock_in->copy()->setTimezone($timezone);
+            $localLog->clock_out = $log->clock_out->copy()->setTimezone($timezone);
+
+            foreach ($localLog->dailyEntries($localStart, $localEnd) as $entry) {
+                $date = $entry->clock_in->toDateString();
+                $hoursByDate[$date] = ($hoursByDate[$date] ?? 0) + $entry->completedHours();
+            }
+        }
+
+        return collect($hoursByDate)
+            ->map(fn (float $hours) => round($hours, 2));
     }
 
     public static function weeklyHoursFor(int $employeeId, CarbonInterface $start, CarbonInterface $end): Collection

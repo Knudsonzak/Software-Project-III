@@ -71,35 +71,9 @@
                     </div>
                     <div class="employee-tracker-details">
                         <span>Current session</span>
-                        <strong>{{ $activeLog ? 'Since ' . \Carbon\Carbon::parse($activeLog->clock_in)->format('M j, g:i A') : 'Not clocked in' }}</strong>
+                        <strong>{{ $activeLog ? 'Since ' . \Carbon\Carbon::parse($activeLog->clock_in, 'UTC')->setTimezone(config('app.display_timezone'))->format('M j, g:i A') : 'Not clocked in' }}</strong>
                     </div>
                     <p class="employee-subtle" id="clock-unavailable">{{ $activeLog ? 'Your timer updates while you are clocked in.' : 'Clock in to start your work timer.' }}</p>
-                </section>
-
-                <section class="card employee-card employee-departments" aria-labelledby="departments-title">
-                    <div class="employee-card-heading">
-                        <div>
-                            <h2 id="departments-title">Department distribution</h2>
-                            <p>Employee headcount by department</p>
-                        </div>
-                    </div>
-                    @if ($departments->isEmpty())
-                        <p class="employee-empty">No departments are configured.</p>
-                    @else
-                        <div class="employee-department-chart-viewport">
-                            <div class="employee-department-chart" style="height: {{ max(220, $departments->count() * 42) }}px">
-                                <canvas id="department-chart" aria-hidden="true"></canvas>
-                            </div>
-                        </div>
-                        <ul class="employee-department-legend" aria-label="Employee count by department">
-                            @foreach ($departments as $department)
-                                <li>
-                                    <span>{{ $department->department_name }}</span>
-                                    <strong>{{ $department->employees_count }}</strong>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
                 </section>
 
                 <section class="employee-card employee-schedule" aria-labelledby="schedule-title">
@@ -182,53 +156,7 @@
             </div>
         </main>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
     <script>
-        const departmentChartElement = document.getElementById('department-chart');
-
-        if (departmentChartElement && window.Chart && window.ChartDataLabels) {
-            Chart.register(ChartDataLabels);
-            new Chart(departmentChartElement, {
-                type: 'bar',
-                data: {
-                    labels: @json($departments->pluck('department_name')->values()),
-                    datasets: [{
-                        data: @json($departments->pluck('employees_count')->map(fn ($count) => (int) $count)->values()),
-                        backgroundColor: '#2672ed',
-                        borderRadius: 5,
-                        maxBarThickness: 24,
-                    }],
-                },
-                options: {
-                    indexAxis: 'y',
-                    maintainAspectRatio: false,
-                    responsive: true,
-                    plugins: {
-                        legend: { display: false },
-                        datalabels: {
-                            anchor: 'end',
-                            align: 'end',
-                            clamp: true,
-                            color: '#303745',
-                            display: true,
-                            formatter: value => value,
-                            font: { weight: '700' },
-                        },
-                    },
-                    scales: {
-                        x: {
-                            beginAtZero: true,
-                            ticks: { precision: 0 },
-                        },
-                        y: {
-                            ticks: { autoSkip: false },
-                        },
-                    },
-                },
-            });
-        }
-
         const stopwatch = document.getElementById('session-stopwatch');
         const clockInTime = stopwatch?.dataset.clockIn;
 

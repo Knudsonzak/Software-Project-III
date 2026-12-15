@@ -54,7 +54,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="employee-footnote">Completed shifts count on their clock-in date, less breaks. Each shift is rounded to two decimal hours; in-progress shifts are excluded.</p>
+                <p class="employee-footnote">Completed shifts are divided by the actual calendar dates they cover, less breaks. Overnight shifts count toward both dates; in-progress shifts are excluded.</p>
             </section>
 
             <section class="employee-card timesheet-entries" aria-labelledby="entries-title">
@@ -72,8 +72,8 @@
                         <tbody>
                             @forelse ($logs as $log)
                                 <tr>
-                                    <td>{{ $log->clock_in->format('M j, Y g:i A') }}</td>
-                                    <td>{{ $log->clock_out ? $log->clock_out->format('M j, Y g:i A') : 'In progress' }}</td>
+                                    <td>{{ $log->clock_in->copy()->setTimezone(config('app.display_timezone'))->format('M j, Y g:i A') }}</td>
+                                    <td>{{ $log->clock_out ? $log->clock_out->copy()->setTimezone(config('app.display_timezone'))->format('M j, Y g:i A') : 'In progress' }}</td>
                                     <td>{{ $log->break_minutes }} min</td>
                                     <td>{{ $log->clock_out ? number_format($log->completedHours(), 2) : '—' }}</td>
                                     <td>

@@ -152,9 +152,9 @@
                                 <span class="attendance-employee-email">{{ $log->employee_email }}</span>
                             </td>
                             <td>{{ $log->department_name }}</td>
-                            <td>{{ \Carbon\Carbon::parse($log->clock_in)->format('M j, Y') }}</td>
-                            <td>{{ \Carbon\Carbon::parse($log->clock_in)->format('g:i A') }}</td>
-                            <td>{{ $log->clock_out ? \Carbon\Carbon::parse($log->clock_out)->format('g:i A') : '—' }}</td>
+                            <td>{{ \Carbon\Carbon::parse($log->clock_in, 'UTC')->setTimezone(config('app.display_timezone'))->format('M j, Y') }}</td>
+                            <td>{{ \Carbon\Carbon::parse($log->clock_in, 'UTC')->setTimezone(config('app.display_timezone'))->format('g:i A') }}</td>
+                            <td>{{ $log->clock_out ? \Carbon\Carbon::parse($log->clock_out, 'UTC')->setTimezone(config('app.display_timezone'))->format('g:i A') : '—' }}</td>
                             <td>{{ (int) $log->break_minutes }} min</td>
                             <td class="attendance-hours">{{ number_format($log->hours_worked, 2) }}</td>
                             <td>

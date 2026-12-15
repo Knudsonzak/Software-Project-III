@@ -59,7 +59,7 @@ class EmployeeTimesheetTest extends TestCase
             ->get(route('timesheet', ['month' => '2026-11', 'emp_id' => $other->emp_id]))
             ->assertOk()
             ->assertSee('November 2026')
-            ->assertSee('Nov 1, 2026 8:00 AM')
+            ->assertSee('Nov 1, 2026 3:00 AM')
             ->assertSee('In progress')
             ->assertDontSee('Nov 1, 2026 4:32 AM')
             ->assertDontSee('11.00 hrs')
@@ -112,6 +112,19 @@ class EmployeeTimesheetTest extends TestCase
             ->assertSee('Late')
             ->assertSee('7 min')
             ->assertSee('Wrong day');
+    }
+
+    public function test_model_splits_completed_overnight_shift_across_calendar_dates(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $this->log($employee, '2026-12-14 22:45:00', '2026-12-15 10:08:00', 0, 11.38);
+        $start = Carbon::parse('2026-12-14')->startOfDay();
+        $end = Carbon::parse('2026-12-16')->startOfDay();
+
+        $dailyHours = TimeLog::dailyHoursFor($employee->emp_id, $start, $end);
+
+        $this->assertEquals(6.25, $dailyHours->get('2026-12-14'));
+        $this->assertEquals(5.13, $dailyHours->get('2026-12-15'));
     }
 
     public function test_model_aggregates_only_requested_employee_and_date_range(): void

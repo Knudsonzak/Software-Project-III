@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\Payroll;
 use App\Models\Shift;
 use App\Models\TimeLog;
@@ -100,9 +99,6 @@ class EmployeePortalController extends Controller
             ->with('days')
             ->whereHas('employees', fn ($query) => $query->where('employees.emp_id', $employeeId))
             ->get();
-        $departments = Department::withCount('employees')
-            ->orderBy('department_name')
-            ->get(['department_id', 'department_name']);
         $upcomingShifts = collect();
 
         for ($daysAhead = 0; $daysAhead < 31 && $upcomingShifts->count() < 7; $daysAhead++) {
@@ -144,7 +140,6 @@ class EmployeePortalController extends Controller
             'activeLog' => $activeLog,
             'activeHours' => $activeLog ? $activeLog->workedHours($now) : 0,
             'upcomingShifts' => $upcomingShifts,
-            'departments' => $departments,
             'pendingLeaves' => DB::table('leave_forms')->where('emp_id', $employeeId)->where('status', 'pending')->count(),
         ]);
     }

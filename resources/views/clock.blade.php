@@ -11,7 +11,7 @@
         </div>
         <div class="live-clock" aria-live="polite">
             <span class="live-clock-time" id="live-clock-time">{{ now()->format('h:i:s A') }}</span>
-            <span class="live-clock-zone">{{ now()->tzName }}</span>
+            <span class="live-clock-zone" id="live-clock-zone">{{ config('app.display_timezone') }}</span>
         </div>
     </div>
 
@@ -24,7 +24,7 @@
                 <p class="clock-status-label">Current status</p>
                 <h2 id="clock-status-title">{{ $openLog ? 'Clocked in' : 'Clocked out' }}</h2>
                 @if ($openLog)
-                    <p>Started at <strong>{{ $openLog->clock_in->format('g:i A') }}</strong></p>
+                    <p>Started at <strong>{{ $openLog->clock_in->copy()->setTimezone(config('app.display_timezone'))->format('g:i A') }}</strong></p>
                 @else
                     <p>You are ready to start your shift.</p>
                 @endif
@@ -63,62 +63,20 @@
         </div>
     </div>
 
-    <section class="card recent-card" aria-labelledby="recent-title">
-        <div class="card-heading">
-            <div>
-                <h2 id="recent-title">Recent time entries</h2>
-                <p>Your latest clock-in and clock-out activity.</p>
-            </div>
-        </div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Clock in</th>
-                        <th scope="col">Clock out</th>
-                        <th scope="col">Hours</th>
-                        <th scope="col">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($recentLogs as $log)
-                        <tr>
-                            <td class="entry-date">{{ $log->clock_in->format('M j, Y') }}</td>
-                            <td>{{ $log->clock_in->format('g:i A') }}</td>
-                            <td>{{ $log->clock_out ? $log->clock_out->format('g:i A') : '—' }}</td>
-                            <td>{{ $log->hours !== null ? number_format((float) $log->hours, 2) : '—' }}</td>
-                            <td>
-                                @if (! $log->clock_out)
-                                    <span class="status-pill status-active">In progress</span>
-                                @else
-                                    <span class="status-pill status-{{ $log->status }}">{{ ucfirst($log->status) }}</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="empty-state">
-                                <strong>No time entries yet</strong>
-                                <span>Clock in to create your first time entry.</span>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
-
     <script>
         const updateLiveClock = () => {
             const now = new Date();
             const time = document.getElementById('live-clock-time');
+            const zone = document.getElementById('live-clock-zone');
             if (time) {
                 time.textContent = now.toLocaleTimeString([], {
                     hour: '2-digit',
                     minute: '2-digit',
                     second: '2-digit'
                 });
+            }
+            if (zone) {
+                zone.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
             }
         };
 
