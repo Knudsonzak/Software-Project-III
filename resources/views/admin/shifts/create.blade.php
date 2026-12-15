@@ -7,7 +7,7 @@
         <div>
             <p class="eyebrow">Administration</p>
             <h1>Create a shift</h1>
-            <p class="page-description">Set up a named weekly schedule for an employee.</p>
+            <p class="page-description">Create a recurring schedule for one or more employees.</p>
         </div>
         <a class="button button-outline" href="{{ route('admin.shifts.index') }}">Back to shifts</a>
     </div>

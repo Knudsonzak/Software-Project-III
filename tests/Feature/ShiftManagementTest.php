@@ -137,6 +137,30 @@ class ShiftManagementTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_edit_preserves_unchecked_employees_and_days_after_validation_errors(): void
+    {
+        $admin = $this->employee('admin@example.com', 'admin');
+        $employee = $this->employee('employee@example.com');
+        $shiftId = $this->createShift($employee, [
+            1 => ['start' => '09:00:00', 'end' => '17:00:00'],
+        ]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.shifts.edit', $shiftId))
+            ->put(route('admin.shifts.update', $shiftId), [
+                'name' => 'Test shift',
+                'effective_from' => '2026-12-20',
+                'effective_until' => '2026-12-19',
+            ])->assertRedirect(route('admin.shifts.edit', $shiftId))
+            ->assertSessionHasErrors(['employee_ids', 'days', 'effective_until']);
+
+        $response = $this->get(route('admin.shifts.edit', $shiftId))->assertOk()
+            ->assertSee('<details class="shift-effective-dates"  open', false);
+        $html = $response->getContent();
+        $this->assertMatchesRegularExpression('/name="employee_ids\[\]"\s+value="'.$employee->emp_id.'"\s*>/', $html);
+        $this->assertMatchesRegularExpression('/name="days\[1\]\[enabled\]" value="1" data-day-toggle\s*>/', $html);
+    }
+
     public function test_shift_times_are_validated_and_overnight_times_are_accepted(): void
     {
         $admin = $this->employee('admin@example.com', 'admin');

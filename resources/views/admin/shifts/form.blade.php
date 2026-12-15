@@ -2,7 +2,7 @@
     <div class="shift-form-heading">
         <div>
             <h2 id="shift-form-title">{{ $editing ? 'Shift details' : 'New shift' }}</h2>
-            <p>Name the schedule, choose its employees, then enable the weekdays they work.</p>
+            <p>Set up the details, select employees, and choose their working days.</p>
         </div>
     </div>
 
@@ -23,17 +23,17 @@
             @method('PUT')
         @endif
 
-        <div class="row g-3 shift-details-fields">
-            <div class="col-lg-5">
+        <div class="shift-details-fields">
+            <div class="shift-name-field">
                 <label class="form-label" for="name">Shift name</label>
                 <input class="form-control" id="name" name="name" type="text" maxlength="100" value="{{ old('name', $shift->name) }}" placeholder="e.g. First shift" required>
+                <p class="shift-field-hint">Choose a name that makes this schedule easy to recognize.</p>
             </div>
-            <div class="col-12">
                 <fieldset class="shift-employee-fieldset">
                     <legend>Assign employees</legend>
-                    <p>Select everyone who follows this weekly schedule.</p>
+                    <p>Select at least one employee who follows this schedule.</p>
                     @php
-                        $selectedEmployeeValues = array_map('strval', (array) old('employee_ids', $selectedEmployeeIds));
+                        $selectedEmployeeValues = array_map('strval', (array) old('employee_ids', session()->hasOldInput() ? [] : $selectedEmployeeIds));
                     @endphp
                     <div class="shift-employee-grid">
                         @forelse ($employees as $employee)
@@ -51,10 +51,9 @@
                         @endforelse
                     </div>
                 </fieldset>
-            </div>
         </div>
 
-        <details class="shift-effective-dates">
+        <details class="shift-effective-dates" @if (old('effective_from', $shift->effective_from) || old('effective_until', $shift->effective_until) || $errors->has('effective_from') || $errors->has('effective_until')) open @endif>
             <summary>Optional schedule dates</summary>
             <p>Leave these blank for a schedule that remains active indefinitely.</p>
             <div class="row g-3">
@@ -74,18 +73,24 @@
                 <h3>Weekly schedule</h3>
                 <p>Times use your local time. If the end time is earlier than the start, the shift ends the next day.</p>
             </div>
-            <span class="shift-time-format">15-minute intervals · hh:mm AM/PM</span>
+            <span class="shift-time-format">15-minute intervals &middot; hh:mm AM/PM</span>
         </div>
+
+        <div class="shift-week-tools" hidden data-week-tools>
+            <button type="button" class="button button-outline shift-tool-button" data-add-weekdays>Add Monday–Friday</button>
+            <span>Choose a day’s times, then copy them to other enabled days with empty times.</span>
+        </div>
+        <p class="shift-tool-feedback" data-copy-feedback aria-live="polite"></p>
 
         <div class="shift-week-grid">
             @foreach ($weekdays as $dayNumber => $dayName)
                 @php
                     $savedDay = $days->get($dayNumber);
-                    $enabled = (bool) old("days.{$dayNumber}.enabled", $savedDay !== null);
-                    $startValue = old("days.{$dayNumber}.start", $savedDay ? \Carbon\Carbon::parse($savedDay->expected_start)->format('h:i A') : '');
-                    $endValue = old("days.{$dayNumber}.end", $savedDay ? \Carbon\Carbon::parse($savedDay->expected_end)->format('h:i A') : '');
+                    $enabled = (bool) old("days.{$dayNumber}.enabled", session()->hasOldInput() ? false : $savedDay !== null);
+                    $startValue = old("days.{$dayNumber}.start", ! session()->hasOldInput() && $savedDay ? \Carbon\Carbon::parse($savedDay->expected_start)->format('h:i A') : '');
+                    $endValue = old("days.{$dayNumber}.end", ! session()->hasOldInput() && $savedDay ? \Carbon\Carbon::parse($savedDay->expected_end)->format('h:i A') : '');
                 @endphp
-                <fieldset class="shift-day-card {{ $enabled ? '' : 'is-disabled' }}" data-shift-day>
+                <fieldset class="shift-day-card {{ $enabled ? '' : 'is-disabled' }}" data-shift-day data-day-number="{{ $dayNumber }}">
                     <legend>{{ $dayName }}</legend>
                     <label class="shift-day-toggle">
                         <input type="checkbox" name="days[{{ $dayNumber }}][enabled]" value="1" data-day-toggle @checked($enabled)>
@@ -101,7 +106,6 @@
                                 data-start-time
                                 required
                                 @disabled(! $enabled)
-                            >
                             >
                                 <option value="" disabled @selected($startValue === '')>Select start time</option>
                                 @foreach ($timeOptions as $timeOption)
@@ -126,6 +130,7 @@
                             </select>
                         </label>
                     </div>
+                    <button type="button" class="shift-copy-button" data-copy-times hidden>Copy times to empty enabled days</button>
                     <p class="shift-day-feedback" data-day-feedback aria-live="polite"></p>
                 </fieldset>
             @endforeach
@@ -143,12 +148,18 @@
 
 @section('scripts')
     <script>
-        document.querySelectorAll('[data-shift-day]').forEach((dayCard) => {
+        const dayCards = Array.from(document.querySelectorAll('[data-shift-day]'));
+        const copyFeedback = document.querySelector('[data-copy-feedback]');
+        document.querySelector('[data-week-tools]').hidden = false;
+
+        dayCards.forEach((dayCard) => {
             const toggle = dayCard.querySelector('[data-day-toggle]');
             const inputs = dayCard.querySelectorAll('[data-time-input]');
             const start = dayCard.querySelector('[data-start-time]');
             const end = dayCard.querySelector('[data-end-time]');
             const feedback = dayCard.querySelector('[data-day-feedback]');
+            const copyButton = dayCard.querySelector('[data-copy-times]');
+            copyButton.hidden = false;
 
             const updateDayState = () => {
                 dayCard.classList.toggle('is-disabled', !toggle.checked);
@@ -158,6 +169,7 @@
                 });
                 feedback.textContent = '';
                 feedback.classList.remove('is-overnight', 'is-invalid');
+                copyButton.disabled = !toggle.checked || !start.value || !end.value || start.value === end.value;
 
                 if (!toggle.checked || !start.value || !end.value) {
                     return;
@@ -190,17 +202,39 @@
             };
 
             toggle.addEventListener('change', () => {
-                if (!toggle.checked) {
-                    inputs.forEach((input) => {
-                        input.value = '';
-                    });
-                }
                 updateDayState();
             });
 
             inputs.forEach((input) => input.addEventListener('change', updateDayState));
 
+            copyButton.addEventListener('click', () => {
+                let copied = 0;
+                dayCards.forEach((target) => {
+                    if (target === dayCard || !target.querySelector('[data-day-toggle]').checked) return;
+                    const targetStart = target.querySelector('[data-start-time]');
+                    const targetEnd = target.querySelector('[data-end-time]');
+                    if (targetStart.value || targetEnd.value) return;
+                    targetStart.value = start.value;
+                    targetEnd.value = end.value;
+                    targetStart.dispatchEvent(new Event('change'));
+                    copied++;
+                });
+                copyFeedback.textContent = copied
+                    ? `Copied times to ${copied} ${copied === 1 ? 'day' : 'days'}. Existing times were not changed.`
+                    : 'No enabled days with empty times to fill.';
+            });
+
             updateDayState();
+        });
+
+        document.querySelector('[data-add-weekdays]').addEventListener('click', () => {
+            dayCards.forEach((dayCard) => {
+                const toggle = dayCard.querySelector('[data-day-toggle]');
+                if (Number(dayCard.dataset.dayNumber) <= 5 && !toggle.checked) {
+                    toggle.checked = true;
+                    toggle.dispatchEvent(new Event('change'));
+                }
+            });
         });
     </script>
 @endsection
