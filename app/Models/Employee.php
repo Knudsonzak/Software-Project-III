@@ -59,7 +59,7 @@ class Employee extends Authenticatable
             ->withPivot('employee_shift_id')
             ->withTimestamps();
     }
-  
+
     public function profilePictureUrl(): string
     {
         return $this->profile_picture

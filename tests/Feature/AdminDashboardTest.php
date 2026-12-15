@@ -22,6 +22,7 @@ class AdminDashboardTest extends TestCase
                 ->assertSee(route('employees.index'))
                 ->assertSee(route('admin.attendance.index'))
                 ->assertSee(route('admin.leaves.index'))
+                ->assertSee(route('admin.password-reset-requests.index'))
                 ->assertSee(route('logout'))
                 ->assertSee('My profile')
                 ->assertSee(route('employees.show', $admin))

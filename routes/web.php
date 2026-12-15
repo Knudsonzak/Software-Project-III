@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminLeaveController;
+use App\Http\Controllers\AdminPasswordResetController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeePortalController;
@@ -19,7 +20,7 @@ Route::post('/login', [AuthController::class, 'login'])->name('signin');
 
 Route::middleware(['guest', 'throttle:10,1'])->group(function () {
     Route::get('/forgot-password', [AuthController::class, 'showPasswordReset'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'resetPassword'])->name('password.update');
+    Route::post('/forgot-password', [AuthController::class, 'requestPasswordReset'])->name('password.email');
 });
 
 Route::middleware(['auth', 'prevent-back-history'])->group(function () {
@@ -29,6 +30,9 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
     Route::post('/profile/picture', [EmployeeController::class, 'updateOwnPicture'])->name('profile.picture.update');
     Route::get('/timesheet', [EmployeePortalController::class, 'timesheet'])->name('timesheet');
     Route::middleware('admin')->group(function () {
+        Route::get('/admin/password-reset-requests', [AdminPasswordResetController::class, 'index'])->name('admin.password-reset-requests.index');
+        Route::post('/admin/password-reset-requests/{requestId}/approve', [AdminPasswordResetController::class, 'approve'])->name('admin.password-reset-requests.approve');
+        Route::post('/admin/password-reset-requests/{requestId}/reject', [AdminPasswordResetController::class, 'reject'])->name('admin.password-reset-requests.reject');
         Route::get('/admin/leaves', [AdminLeaveController::class, 'index'])->name('admin.leaves.index');
         Route::patch('/admin/leaves/{leaveForm}/approve', [AdminLeaveController::class, 'approve'])->name('admin.leaves.approve');
         Route::patch('/admin/leaves/{leaveForm}/reject', [AdminLeaveController::class, 'reject'])->name('admin.leaves.reject');

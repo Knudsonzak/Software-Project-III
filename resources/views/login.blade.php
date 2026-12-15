@@ -56,11 +56,9 @@
                 >
             </div>
 
-            @if (app()->environment('local', 'testing'))
-                <div class="forgot-password">
-                    <a href="{{ route('password.request') }}">Forgot Password?</a>
-                </div>
-            @endif
+            <div class="forgot-password">
+                <a href="{{ route('password.request') }}">Forgot Password?</a>
+            </div>
 
             <button type="submit" class="sign-in-btn">Sign In</button>
         </form>

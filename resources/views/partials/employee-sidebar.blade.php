@@ -21,6 +21,7 @@
             <a class="employee-nav-item {{ request()->is('admin/attendance*') ? 'is-active' : '' }}" href="{{ route('admin.attendance.index') }}" @if (request()->is('admin/attendance*')) aria-current="page" @endif><span aria-hidden="true">◷</span> Attendance</a>
             <a class="employee-nav-item {{ request()->routeIs('payrolls.*') ? 'is-active' : '' }}" href="{{ route('payrolls.index') }}" @if (request()->routeIs('payrolls.*')) aria-current="page" @endif><span aria-hidden="true">▤</span> Payroll</a>
             <a class="employee-nav-item {{ request()->is('admin/leaves*') ? 'is-active' : '' }}" href="{{ route('admin.leaves.index') }}" @if (request()->is('admin/leaves*')) aria-current="page" @endif><span aria-hidden="true">◫</span> Leave requests</a>
+            <a class="employee-nav-item {{ request()->is('admin/password-reset-requests*') ? 'is-active' : '' }}" href="{{ route('admin.password-reset-requests.index') }}" @if (request()->is('admin/password-reset-requests*')) aria-current="page" @endif><span aria-hidden="true">↻</span> Password resets</a>
         @else
             <a class="employee-nav-item {{ request()->routeIs('timesheet') ? 'is-active' : '' }}" href="{{ route('timesheet') }}" @if (request()->routeIs('timesheet')) aria-current="page" @endif><span aria-hidden="true">◷</span> Timesheets</a>
             <a class="employee-nav-item {{ request()->is('leaves*') ? 'is-active' : '' }}" href="{{ route('leaves.index') }}" @if (request()->is('leaves*')) aria-current="page" @endif><span aria-hidden="true">◫</span> Leave requests</a>
