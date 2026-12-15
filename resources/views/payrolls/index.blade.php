@@ -12,6 +12,18 @@
         </p>
     </div>
 
+    @if(auth()->user()->role === 'admin')
+        <div class="row g-4 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat">
+                    <div class="hint">Paid payroll</div>
+                    <div class="num">${{ number_format($monthPayroll, 2) }}</div>
+                    <div class="hint">Net payroll paid this month</div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     @if(session('success'))
         <div class="alert alert-success" style="margin-bottom: 1rem;">{{ session('success') }}</div>
     @endif

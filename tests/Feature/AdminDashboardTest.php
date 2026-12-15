@@ -105,7 +105,7 @@ class AdminDashboardTest extends TestCase
             ->assertDontSee('Pending leave')
             ->assertDontSee('Net payroll this month')
             ->assertSee('Net payroll entries')
-            ->assertViewHas('payrollTrend', fn ($trend) => $trend->last()['value'] === 5000.0)
+            ->assertViewHas('payrollTrend', fn ($trend) => $trend->sum('value') === 5000.0)
             ->assertSee('Engineering')
             ->assertSee('Taylor Employee');
     }
@@ -161,6 +161,52 @@ class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertViewHas('rangeLabel', '2026')
             ->assertViewHas('attendanceTrend', fn ($trend) => $trend->count() === 12);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_payroll_chart_can_navigate_calendar_ranges_independently(): void
+    {
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $admin = $this->createAdmin();
+
+        foreach ([
+            ['2026-12-07 10:00:00', 500, '2026-11-30'],
+            ['2026-12-10 10:00:00', 700, '2026-12-07'],
+            ['2026-12-14 10:00:00', 1000, '2026-12-14'],
+        ] as [$paidAt, $netSalary, $weekStart]) {
+            DB::table('payrolls')->insert([
+                'emp_id' => $admin->emp_id,
+                'week_start' => $weekStart,
+                'base_salary' => $netSalary,
+                'overtime_hours' => 0,
+                'overtime_pay' => 0,
+                'deductions' => 0,
+                'net_salary' => $netSalary,
+                'payment_status' => 'paid',
+                'paid_at' => $paidAt,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('dashboard', [
+                'range' => 'day',
+                'reference_date' => '2026-12-01',
+                'payroll_range' => 'week',
+                'payroll_reference_date' => '2026-12-10',
+            ]))
+            ->assertOk()
+            ->assertViewHas('rangeLabel', 'December 1, 2026')
+            ->assertViewHas('payrollRangeLabel', 'Dec 7 – Dec 13, 2026')
+            ->assertViewHas('payrollTrend', function ($trend): bool {
+                return $trend->count() === 7
+                    && $trend->first()['value'] === 500.0
+                    && $trend->get(3)['value'] === 700.0
+                    && $trend->last()['value'] === 0.0;
+            })
+            ->assertSee('payroll_reference_date=2026-11-30');
 
         Carbon::setTestNow();
     }

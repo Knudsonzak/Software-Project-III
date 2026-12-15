@@ -4,14 +4,16 @@
 .attendance-range-toolbar, .attendance-period-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .attendance-range-toolbar { justify-content: space-between; }
 .attendance-range-label { margin: 16px 0 0; color: #29374e; font-size: 1.15rem; font-weight: 750; }
-.attendance-range-selector { gap: 3px; padding: 4px; border: 1px solid #e7eaf2; border-radius: 12px; background: #f3f5fa; }
-.attendance-range-selector .btn { padding: 7px 13px; border: 0; border-radius: 8px !important; color: #68758c; font-size: .76rem; font-weight: 700; transition: background-color .18s ease, box-shadow .18s ease, color .18s ease, transform .18s ease; }
+.attendance-range-selector { gap: 4px; padding: 5px; border: 1px solid #e7eaf2; border-radius: 14px; background: #f3f5fa; transition: background-color .22s ease, border-color .22s ease, box-shadow .22s ease; }
+.attendance-range-selector .btn { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 10px !important; color: #68758c; font-size: .76rem; font-weight: 700; transition: background-color .22s ease, box-shadow .22s ease, color .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
 .attendance-range-selector .btn-outline-primary { background: transparent; color: #68758c; }
-.attendance-range-selector .btn-outline-primary:hover { background: #fff; color: #5146d8; }
+.attendance-range-selector .btn-outline-primary:hover { transform: translateY(-1px); background: #fff; color: #5146d8; }
 .attendance-range-selector .btn-primary { background: linear-gradient(135deg, #7168ff, #5549df); box-shadow: 0 3px 8px rgba(85, 73, 223, .24); color: #fff; }
+.attendance-range-selector .btn-primary:hover { transform: translateY(-1px); background: linear-gradient(135deg, #7a72ff, #5d51e8); box-shadow: 0 5px 12px rgba(85, 73, 223, .28); color: #fff; }
+.attendance-range-selector .btn:active, .attendance-period-navigation .btn:active { transform: scale(.98); }
 .attendance-range-selector .btn:focus-visible, .attendance-period-navigation .btn:focus-visible { outline: 3px solid rgba(101, 92, 245, .3); outline-offset: 2px; box-shadow: none; }
-.attendance-period-navigation .btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 7px 12px; border: 1px solid #e1e6ef; border-radius: 9px; background: #fff; color: #526078; font-size: .76rem; font-weight: 700; transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
-.attendance-period-navigation .btn:hover { transform: translateY(-1px); border-color: #cbd2e0; background: #f8f9fc; color: #34445c; }
+.attendance-period-navigation .btn { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px; padding: 8px 14px; border: 1px solid #e1e6ef; border-radius: 10px; background: #fff; color: #526078; font-size: .76rem; font-weight: 700; transition: background-color .22s ease, border-color .22s ease, box-shadow .22s ease, color .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
+.attendance-period-navigation .btn:hover { transform: translateY(-1px); border-color: #cbd2e0; background: #f8f9fc; box-shadow: 0 4px 10px rgba(28, 47, 76, .07); color: #34445c; }
 .attendance-period-navigation .btn-outline-primary { border-color: #dcd9ff; background: #f6f5ff; color: #5146d8; }
 .attendance-period-navigation .btn-outline-primary:hover { border-color: #c7c2ff; background: #eeecff; color: #4034c4; }
 .attendance-period-navigation .btn span[aria-hidden="true"] { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: #f0f2f7; font-size: .9rem; line-height: 1; }
@@ -43,6 +45,21 @@
 .attendance-action-button { min-height: 34px; padding: 7px 10px; font-size: .72rem; white-space: nowrap; }
 .attendance-empty-state { padding: 42px 14px !important; color: #8490a1 !important; text-align: center; }
 .attendance-pagination { display: flex; justify-content: flex-end; padding-top: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .attendance-range-selector,
+    .attendance-range-selector .btn,
+    .attendance-period-navigation .btn {
+        transition: none;
+    }
+
+    .attendance-range-selector .btn:hover,
+    .attendance-period-navigation .btn:hover,
+    .attendance-range-selector .btn:active,
+    .attendance-period-navigation .btn:active {
+        transform: none;
+    }
+}
 .attendance-pagination .pagination { margin-bottom: 0; }
 .attendance-pagination .page-link { color: #534acb; }
 .attendance-pagination .active .page-link { border-color: var(--accent); background: var(--accent); color: #fff; }

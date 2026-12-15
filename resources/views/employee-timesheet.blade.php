@@ -45,7 +45,14 @@
                                         @php($day = $week->copy()->addDays($offset))
                                         <td class="{{ $day->month !== $month->month ? 'timesheet-other-month' : '' }}">
                                             <time datetime="{{ $day->toDateString() }}">{{ $day->format('M j') }}</time>
-                                            <span>{{ $dailyHours->has($day->toDateString()) ? number_format($dailyHours->get($day->toDateString()), 2) . ' hrs' : '—' }}</span>
+                                            <span class="timesheet-worked-hours">{{ $dailyHours->has($day->toDateString()) ? number_format($dailyHours->get($day->toDateString()), 2) . ' hrs' : '—' }}</span>
+                                            @foreach ($scheduledShifts->get($day->toDateString(), collect()) as $shift)
+                                                <span class="timesheet-planned-shift">
+                                                    <strong>{{ $shift->name }}</strong>
+                                                    {{ $shift->expected_start->format('g:i A') }} &ndash; {{ $shift->expected_end->format('g:i A') }}
+                                                    @if ($shift->ends_next_day)<small>Ends next day</small>@endif
+                                                </span>
+                                            @endforeach
                                         </td>
                                     @endfor
                                     <td class="timesheet-week-total">{{ number_format($weeklyHours->get($week->toDateString(), 0), 2) }} hrs</td>
@@ -54,7 +61,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="employee-footnote">Completed shifts are divided by the actual calendar dates they cover, less breaks. Overnight shifts count toward both dates; in-progress shifts are excluded.</p>
+                <p class="employee-footnote">Planned shift times are shown for your assigned schedule. Completed hours are divided by the actual dates they cover, less breaks; overnight shifts count toward both dates.</p>
             </section>
 
             <section class="employee-card timesheet-entries" aria-labelledby="entries-title">

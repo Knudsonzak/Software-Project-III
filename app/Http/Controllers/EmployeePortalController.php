@@ -34,6 +34,47 @@ class EmployeePortalController extends Controller
             ->orderByDesc('clock_in')
             ->get();
 
+        $shiftSchedules = Shift::query()
+            ->with('days')
+            ->whereHas('employees', fn ($query) => $query->where('employees.emp_id', $employeeId))
+            ->where(fn ($query) => $query->whereNull('effective_until')
+                ->orWhereDate('effective_until', '>=', $calendarStart->toDateString()))
+            ->where(fn ($query) => $query->whereNull('effective_from')
+                ->orWhereDate('effective_from', '<', $calendarEnd->toDateString()))
+            ->get();
+        $scheduledShifts = collect();
+        for ($workDate = $calendarStart->copy(); $workDate->lt($calendarEnd); $workDate->addDay()) {
+            $dateShifts = collect();
+
+            foreach ($shiftSchedules as $shift) {
+                if ($shift->effective_from !== null && $workDate->lt($shift->effective_from->copy()->startOfDay())) {
+                    continue;
+                }
+
+                if ($shift->effective_until !== null && $workDate->gt($shift->effective_until->copy()->startOfDay())) {
+                    continue;
+                }
+
+                $shiftDay = $shift->days->firstWhere('day_of_week', $workDate->dayOfWeekIso);
+                if ($shiftDay === null) {
+                    continue;
+                }
+
+                $start = Carbon::parse($shiftDay->expected_start);
+                $end = Carbon::parse($shiftDay->expected_end);
+                $dateShifts->push((object) [
+                    'name' => $shift->name,
+                    'expected_start' => $start,
+                    'expected_end' => $end,
+                    'ends_next_day' => $end->format('H:i') < $start->format('H:i'),
+                ]);
+            }
+
+            if ($dateShifts->isNotEmpty()) {
+                $scheduledShifts->put($workDate->toDateString(), $dateShifts);
+            }
+        }
+
         return view('employee-timesheet', [
             'month' => $month,
             'calendarStart' => $calendarStart,
@@ -41,6 +82,7 @@ class EmployeePortalController extends Controller
             'logs' => $logs,
             'dailyHours' => TimeLog::dailyHoursFor($employeeId, $calendarStart, $calendarEnd),
             'weeklyHours' => TimeLog::weeklyHoursFor($employeeId, $calendarStart, $calendarEnd),
+            'scheduledShifts' => $scheduledShifts,
         ]);
     }
 

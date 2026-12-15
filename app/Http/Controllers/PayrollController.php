@@ -24,6 +24,7 @@ class PayrollController extends Controller
 
     public function index()
     {
+        $today = today();
         $employees = Employee::with(['department', 'designation'])->orderBy('name')->get();
         $payrolls = Payroll::with(['employee.department', 'employee.designation'])
             ->orderByDesc('payroll_id')
@@ -32,6 +33,11 @@ class PayrollController extends Controller
         return view('payrolls.index', [
             'employees' => $employees,
             'payrolls' => $payrolls,
+            'monthPayroll' => (float) Payroll::query()
+                ->where('payment_status', 'paid')
+                ->whereYear('paid_at', $today->year)
+                ->whereMonth('paid_at', $today->month)
+                ->sum('net_salary'),
         ]);
     }
 

@@ -16,6 +16,8 @@ class AdminDashboardController extends Controller
         $filters = $request->validate([
             'range' => ['nullable', Rule::in(['day', 'week', 'month', 'year'])],
             'reference_date' => ['nullable', 'date'],
+            'payroll_range' => ['nullable', Rule::in(['day', 'week', 'month', 'year'])],
+            'payroll_reference_date' => ['nullable', 'date'],
         ]);
         $range = $filters['range'] ?? 'week';
         $referenceDate = Carbon::parse($filters['reference_date'] ?? $today)->startOfDay();
@@ -60,6 +62,48 @@ class AdminDashboardController extends Controller
             default => $periodStart->format('F j, Y'),
         };
 
+        $payrollRange = $filters['payroll_range'] ?? 'year';
+        $payrollReferenceDate = Carbon::parse($filters['payroll_reference_date'] ?? $today)->startOfDay();
+        switch ($payrollRange) {
+            case 'day':
+                $payrollPeriodStart = $payrollReferenceDate->copy()->startOfDay();
+                $payrollPeriodEnd = $payrollReferenceDate->copy()->endOfDay();
+                break;
+            case 'month':
+                $payrollPeriodStart = $payrollReferenceDate->copy()->startOfMonth();
+                $payrollPeriodEnd = $payrollReferenceDate->copy()->endOfMonth();
+                break;
+            case 'year':
+                $payrollPeriodStart = $payrollReferenceDate->copy()->startOfYear();
+                $payrollPeriodEnd = $payrollReferenceDate->copy()->endOfYear();
+                break;
+            default:
+                $payrollRange = 'week';
+                $payrollPeriodStart = $payrollReferenceDate->copy()->startOfWeek(WeekDay::Monday);
+                $payrollPeriodEnd = $payrollReferenceDate->copy()->endOfWeek(WeekDay::Sunday);
+                break;
+        }
+
+        $payrollReferenceDate = $payrollPeriodStart->copy();
+        $payrollPrevDate = match ($payrollRange) {
+            'week' => $payrollPeriodStart->copy()->subWeek()->toDateString(),
+            'month' => $payrollPeriodStart->copy()->subMonth()->toDateString(),
+            'year' => $payrollPeriodStart->copy()->subYear()->toDateString(),
+            default => $payrollPeriodStart->copy()->subDay()->toDateString(),
+        };
+        $payrollNextDate = match ($payrollRange) {
+            'week' => $payrollPeriodStart->copy()->addWeek()->toDateString(),
+            'month' => $payrollPeriodStart->copy()->addMonth()->toDateString(),
+            'year' => $payrollPeriodStart->copy()->addYear()->toDateString(),
+            default => $payrollPeriodStart->copy()->addDay()->toDateString(),
+        };
+        $payrollRangeLabel = match ($payrollRange) {
+            'week' => $this->dateRangeLabel($payrollPeriodStart, $payrollPeriodEnd),
+            'month' => $payrollPeriodStart->format('F Y'),
+            'year' => $payrollPeriodStart->format('Y'),
+            default => $payrollPeriodStart->format('F j, Y'),
+        };
+
         $employeeCount = DB::table('employees')->where('role', 'employee')->count();
         $present = DB::table('time_logs')
             ->join('employees', 'employees.emp_id', '=', 'time_logs.emp_id')
@@ -96,29 +140,39 @@ class AdminDashboardController extends Controller
             }
         }
 
-        $payrollTrend = collect(range(5, 0))->map(function ($monthsAgo) {
-            $date = today()->startOfMonth()->subMonths($monthsAgo);
+        $payrollByDate = DB::table('payrolls')
+            ->where('payment_status', 'paid')
+            ->whereBetween('paid_at', [$payrollPeriodStart, $payrollPeriodEnd])
+            ->get(['paid_at', 'net_salary'])
+            ->groupBy(fn ($payroll) => Carbon::parse($payroll->paid_at)->format($payrollRange === 'year' ? 'Y-m' : 'Y-m-d'))
+            ->map(fn ($payments) => (float) $payments->sum('net_salary'));
 
-            return [
-                'label' => $date->format('M Y'),
-                'value' => (float) DB::table('payrolls')
-                    ->where('payment_status', 'paid')
-                    ->whereYear('paid_at', $date->year)
-                    ->whereMonth('paid_at', $date->month)
-                    ->sum('net_salary'),
-            ];
-        });
+        $payrollTrend = collect();
+        $payrollCursor = $payrollPeriodStart->copy()->startOfDay();
+        while ($payrollCursor->lte($payrollPeriodEnd)) {
+            $bucketKey = $payrollCursor->format($payrollRange === 'year' ? 'Y-m' : 'Y-m-d');
+            $payrollTrend->push([
+                'label' => match ($payrollRange) {
+                    'year' => $payrollCursor->format('M'),
+                    'month' => $payrollCursor->format('j'),
+                    'week' => $payrollCursor->format('D, M j'),
+                    default => $payrollCursor->format('M j'),
+                },
+                'value' => (float) $payrollByDate->get($bucketKey, 0),
+            ]);
+
+            if ($payrollRange === 'year') {
+                $payrollCursor->addMonth();
+            } else {
+                $payrollCursor->addDay();
+            }
+        }
 
         return view('dashboard', [
             'employeeCount' => $employeeCount,
             'present' => $present,
             'absent' => $absent,
             'pendingLeaves' => DB::table('leave_forms')->where('status', 'pending')->count(),
-            'monthPayroll' => (float) DB::table('payrolls')
-                ->where('payment_status', 'paid')
-                ->whereYear('paid_at', $today->year)
-                ->whereMonth('paid_at', $today->month)
-                ->sum('net_salary'),
             'attendanceTrend' => $attendanceTrend,
             'range' => $range,
             'referenceDate' => $referenceDate->toDateString(),
@@ -126,6 +180,12 @@ class AdminDashboardController extends Controller
             'nextDate' => $nextDate,
             'todayDate' => $today->toDateString(),
             'rangeLabel' => $rangeLabel,
+            'payrollRange' => $payrollRange,
+            'payrollReferenceDate' => $payrollReferenceDate->toDateString(),
+            'payrollPrevDate' => $payrollPrevDate,
+            'payrollNextDate' => $payrollNextDate,
+            'payrollTodayDate' => $today->toDateString(),
+            'payrollRangeLabel' => $payrollRangeLabel,
             'departments' => DB::table('employees')
                 ->leftJoin('departments', 'employees.department_id', '=', 'departments.department_id')
                 ->where('employees.role', 'employee')

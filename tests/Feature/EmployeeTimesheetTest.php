@@ -93,6 +93,24 @@ class EmployeeTimesheetTest extends TestCase
             ->assertSee('month=2027-01');
     }
 
+    public function test_timesheet_calendar_shows_only_the_employees_own_scheduled_shifts(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $other = $this->employee('other@example.com');
+        $this->createShift($employee, 'My scheduled shift', 1, '09:00:00', '17:00:00');
+        $this->createShift($other, 'Other employee shift', 1, '10:00:00', '18:00:00');
+
+        $this->actingAs($employee)
+            ->get(route('timesheet', ['month' => '2026-12', 'emp_id' => $other->emp_id]))
+            ->assertOk()
+            ->assertSee('My scheduled shift')
+            ->assertSee('9:00 AM')
+            ->assertSee('5:00 PM')
+            ->assertDontSee('Other employee shift')
+            ->assertViewHas('scheduledShifts', fn ($shifts) => $shifts->has('2026-12-14')
+                && $shifts->get('2026-12-14')->count() === 1);
+    }
+
     public function test_timesheet_displays_late_badge_with_minutes_late(): void
     {
         $employee = $this->employee('employee@example.com');
@@ -161,6 +179,31 @@ class EmployeeTimesheetTest extends TestCase
             'break_minutes' => $breakMinutes,
             'hours' => $hours,
             'status' => 'pending',
+        ]);
+    }
+
+    private function createShift(Employee $employee, string $name, int $dayOfWeek, string $start, string $end): void
+    {
+        $shiftId = DB::table('shifts')->insertGetId([
+            'name' => $name,
+            'effective_from' => '2026-12-14',
+            'effective_until' => '2026-12-14',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'shift_id');
+        DB::table('employee_shifts')->insert([
+            'emp_id' => $employee->emp_id,
+            'shift_id' => $shiftId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_days')->insert([
+            'shift_id' => $shiftId,
+            'day_of_week' => $dayOfWeek,
+            'expected_start' => $start,
+            'expected_end' => $end,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 }

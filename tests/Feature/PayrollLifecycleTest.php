@@ -66,7 +66,7 @@ class PayrollLifecycleTest extends TestCase
         $this->assertDatabaseCount('payrolls', 1);
     }
 
-    public function test_payroll_processing_is_admin_only_and_paid_total_updates_dashboard(): void
+    public function test_payroll_processing_is_admin_only_and_paid_total_is_shown_on_payroll_page(): void
     {
         $employee = $this->employee('employee@example.com');
         $admin = $this->employee('admin@example.com', 'admin');
@@ -92,7 +92,9 @@ class PayrollLifecycleTest extends TestCase
         $this->actingAs($admin)
             ->get(route('payrolls.index'))
             ->assertOk()
-            ->assertSee('href="'.route('payrolls.index').'"', false);
+            ->assertSee('href="'.route('payrolls.index').'"', false)
+            ->assertSee('Paid payroll')
+            ->assertSee('$0.00');
 
         $this->actingAs($admin)
             ->patch(route('payrolls.pay', $payroll))
@@ -104,9 +106,14 @@ class PayrollLifecycleTest extends TestCase
         ]);
         $this->assertNotNull($payroll->fresh()->paid_at);
 
+        $this->get(route('payrolls.index'))
+            ->assertOk()
+            ->assertSee('Paid payroll')
+            ->assertSee('$940.00');
+
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('$940.00');
+            ->assertDontSee('Paid payroll');
     }
 
     public function test_admin_and_employee_can_download_pdf_without_exposing_other_employees_payrolls(): void

@@ -38,13 +38,6 @@
                 <div class="hint">Employees not clocked in today</div>
             </div>
         </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat">
-                <div class="hint">Paid payroll</div>
-                <div class="num">${{ number_format($monthPayroll, 2) }}</div>
-                <div class="hint">Net payroll paid this month</div>
-            </div>
-        </div>
     </div>
 
     <div class="row g-4 mb-4">
@@ -93,8 +86,36 @@
     <div class="row g-4">
         <div class="col-xl-7">
             <section class="panel">
-                <h2>Net payroll entries &middot; last 6 months</h2>
-                <div class="chart-wrap"><canvas id="payrollChart" aria-label="Net payroll over the last six months" role="img"></canvas></div>
+                @php
+                    $payrollRangeQuery = request()->except(['payroll_range', 'payroll_reference_date', 'page']);
+                @endphp
+                <div class="attendance-range-toolbar mb-3">
+                    <div class="d-flex flex-column gap-2">
+                        <h2 class="mb-0">Net payroll entries</h2>
+                        <div class="attendance-range-label mt-0">{{ $payrollRangeLabel }}</div>
+                    </div>
+                    <div class="d-flex flex-column align-items-start align-items-md-end gap-2">
+                        <div class="btn-group attendance-range-selector" role="group" aria-label="Payroll chart timeframe">
+                            @foreach (['day' => 'Day', 'week' => 'Week', 'month' => 'Month', 'year' => 'Year'] as $rangeOption => $rangeName)
+                                <a
+                                    class="btn btn-sm {{ $payrollRange === $rangeOption ? 'btn-primary' : 'btn-outline-primary' }}"
+                                    href="{{ route('dashboard', $payrollRangeQuery + ['payroll_range' => $rangeOption, 'payroll_reference_date' => $payrollReferenceDate]) }}"
+                                    @if ($payrollRange === $rangeOption) aria-current="true" @endif
+                                >{{ $rangeName }}</a>
+                            @endforeach
+                        </div>
+                        <nav class="attendance-period-navigation" aria-label="Payroll chart period navigation">
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('dashboard', $payrollRangeQuery + ['payroll_range' => $payrollRange, 'payroll_reference_date' => $payrollPrevDate]) }}">
+                                <span aria-hidden="true">&lt;</span> Previous
+                            </a>
+                            <a class="btn btn-sm btn-outline-primary" href="{{ route('dashboard', $payrollRangeQuery + ['payroll_range' => $payrollRange, 'payroll_reference_date' => $payrollTodayDate]) }}">Today</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('dashboard', $payrollRangeQuery + ['payroll_range' => $payrollRange, 'payroll_reference_date' => $payrollNextDate]) }}">
+                                Next <span aria-hidden="true">&gt;</span>
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+                <div class="chart-wrap"><canvas id="payrollChart" aria-label="Net payroll for {{ $payrollRangeLabel }}" role="img"></canvas></div>
             </section>
         </div>
         <div class="col-xl-5">

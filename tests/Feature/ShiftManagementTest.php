@@ -293,6 +293,27 @@ class ShiftManagementTest extends TestCase
             ->assertSee('Ends next day');
     }
 
+    public function test_employee_dashboard_only_shows_shifts_assigned_to_that_employee(): void
+    {
+        $employee = $this->employee('employee@example.com');
+        $otherEmployee = $this->employee('other@example.com');
+
+        $this->createShift($employee, [
+            1 => ['start' => '09:00:00', 'end' => '17:00:00'],
+        ], 'My assigned shift');
+        $this->createShift($otherEmployee, [
+            1 => ['start' => '10:00:00', 'end' => '18:00:00'],
+        ], 'Other employee shift');
+
+        $this->travelTo(Carbon::parse('2026-12-07 12:00:00'));
+
+        $this->actingAs($employee)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('My assigned shift')
+            ->assertDontSee('Other employee shift');
+    }
+
     private function schedule(array $employeeIds, array $days, string $name = 'First shift'): array
     {
         return [
